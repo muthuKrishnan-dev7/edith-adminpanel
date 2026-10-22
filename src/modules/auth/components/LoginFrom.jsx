@@ -1,97 +1,29 @@
-import { useContext, useState } from "react";
-import { Navigate, useNavigate } from "react-router-dom";
+import { Navigate } from "react-router-dom";
 import {
   IconEye,
   IconEyeOff,
   IconShieldCheck,
   IconArrowRight,
 } from "@tabler/icons-react";
-import { login } from "./api/authApi";
-import { AuthContext } from "../../context/AuthContext";
+import useLoginForm from "../hooks/useLoginForm";
 
 export default function LoginForm() {
-  const navigate = useNavigate();
-
-  const { isAuthenticated, authenticated } = useContext(AuthContext);
-
-  const [formData, setFormData] = useState({
-    username: "",
-    password: "",
-  });
-
-  const [errors, setErrors] = useState({});
-  const [showPassword, setShowPassword] = useState(false);
-  const [isLoading, setIsLoading] = useState(false);
+  const {
+    formData,
+    errors,
+    showPassword,
+    isLoading,
+    isAuthenticated,
+    handleChange,
+    handleSubmit,
+    togglePassword,
+    handleForgotPassword,
+    handleRegister,
+  } = useLoginForm();
 
   if (isAuthenticated) {
     return <Navigate to="/admin/dashboard" replace />;
   }
-
-  const handleChange = (event) => {
-    const { name, value } = event.target;
-
-    setFormData((previous) => ({
-      ...previous,
-      [name]: value,
-    }));
-
-    if (errors[name] || errors.general) {
-      setErrors((previous) => ({
-        ...previous,
-        [name]: "",
-        general: "",
-      }));
-    }
-  };
-
-  const validateForm = () => {
-    const newErrors = {};
-
-    if (!formData.username.trim()) {
-      newErrors.username = "Username is required.";
-    }
-
-    if (!formData.password) {
-      newErrors.password = "Password is required.";
-    }
-
-    setErrors(newErrors);
-
-    return Object.keys(newErrors).length === 0;
-  };
-
-  const handleSubmit = async (event) => {
-    event.preventDefault();
-
-    if (!validateForm()) {
-      return;
-    }
-
-    try {
-      setIsLoading(true);
-      const result = await login(formData);
-      alert(result.data.message);
-      localStorage.setItem("isLoggedIn", "true");
-      authenticated();
-    } catch (error) {
-      console.error("Login failed: ", error);
-      setErrors({
-        general: "Invalid username or password.",
-      });
-    } finally {
-      setIsLoading(false);
-    }
-  };
-
-  const handleForgotPassword = () => {
-    console.log("reached the forgotpassword");
-    navigate("/admin/forgotpassword", { replace: false });
-  };
-
-  const handleCreateStore = () => {
-    console.log("reached the handlestorecreate");
-    navigate("/admin/createstore", { replace: false });
-  };
 
   return (
     <main className="flex min-h-screen items-center justify-center bg-slate-50 px-4 py-8 sm:px-6">
@@ -196,7 +128,7 @@ export default function LoginForm() {
 
                   <button
                     type="button"
-                    onClick={() => setShowPassword((previous) => !previous)}
+                    onClick={togglePassword}
                     aria-label={
                       showPassword ? "Hide password" : "Show password"
                     }
@@ -258,7 +190,7 @@ export default function LoginForm() {
 
               <button
                 type="button"
-                onClick={handleCreateStore}
+                onClick={handleRegister}
                 className="inline-flex items-center justify-center gap-1.5 rounded-lg px-1 text-sm font-semibold text-slate-900 transition hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-slate-900/20"
               >
                 Create your own store now !

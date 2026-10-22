@@ -274,13 +274,13 @@ export default function EditProductForm({
       className="w-full"
     >
       {/* Header */}
-      <div className="mb-6 flex items-start justify-between gap-4">
+      <div className="mb-6 flex items-start justify-between gap-4 text-slate-900">
         <div>
-          <h1 className="text-lg font-semibold text-white sm:text-xl">
+          <h1 className="text-lg font-semibold sm:text-xl">
             Edit Product
           </h1>
 
-          <p className="mt-1 text-xs text-white sm:text-sm">
+          <p className="mt-1 text-xs sm:text-sm">
             Update the Product Details
           </p>
         </div>
@@ -288,7 +288,7 @@ export default function EditProductForm({
         <button
           type="button"
           onClick={onCancel}
-          className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-slate-200 text-white transition hover:bg-slate-100 hover:text-slate-700"
+          className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-slate-200 transition hover:bg-slate-100 hover:text-slate-700"
           aria-label="Close edit product"
         >
           <IconX size={18} stroke={1.8} />

@@ -51,22 +51,22 @@ export default function Sidebar() {
       icon: IconAd,
     },
     {
-      label: "Add Category",
-      path: "addCategory",
-      icon: IconCategoryPlus,
-    },
-    {
-      label: "Add Material",
-      path: "addMaterial",
-      icon: IconTexture,
-    },
-    {
-      label: "Add Color",
+      label: "Manage Color",
       path: "addColor",
       icon: IconPalette,
     },
     {
-      label: "Add Plugins",
+      label: "Manage Category",
+      path: "addCategory",
+      icon: IconCategoryPlus,
+    },
+    {
+      label: "Manage Material",
+      path: "addMaterial",
+      icon: IconTexture,
+    },
+    {
+      label: "Manage Plugins",
       path: "plugins",
       icon: IconPlugX,
     },
@@ -100,23 +100,23 @@ export default function Sidebar() {
 
   return (
     <aside
-      className={`fixed left-0 top-18 z-40 h-[calc(100vh-4.5rem)] w-64 border-r border-slate-200 bg-slate-900 transition-transform duration-300 ease-in-out ${
+      className={`fixed left-0 top-18 z-40 h-[calc(100vh-4.5rem)] w-64 border-r border-slate-200 bg-white transition-transform duration-300 ease-in-out ${
         sidebarOpen ? "translate-x-0" : "-translate-x-full"
       } md:translate-x-0`}
     >
       <div className="flex h-full flex-col">
         {/* Sidebar Header */}
-        <div className="border-b border-slate-100 px-5 py-4 flex justify-center items-center gap-5">
+        <div className="border-b border-slate-200 px-5 py-4 flex justify-center items-center gap-5">
           <div>
-            <p className="text-xs font-semibold uppercase tracking-wider text-white/95">
+            <p className="text-xs font-semibold uppercase tracking-wider text-Slate-900">
               Admin Panel
             </p>
 
-            <h2 className="mt-1 text-base font-semibold text-white/95">
+            <h2 className="mt-1 text-base font-semibold text-Slate-900">
               Store Management
             </h2>
           </div>
-          <div className="text-white">
+          <div className="text-Slate-900">
             <IconShieldCheck size={36} stroke={2} />
           </div>
         </div>
@@ -139,8 +139,8 @@ export default function Sidebar() {
                   className={({ isActive }) =>
                     `group flex w-full items-center gap-3 rounded-xl px-3 py-3.5 text-sm font-medium transition-all duration-200 ${
                       isActive
-                        ? "bg-white text-slate-900 shadow-sm"
-                        : "text-white hover:bg-slate-100 hover:text-slate-900"
+                        ? "bg-slate-900 text-white shadow-sm"
+                        : "text-Slate-900 hover:bg-slate-100 hover:text-slate-900"
                     }`
                   }
                 >
@@ -151,8 +151,8 @@ export default function Sidebar() {
                         strokeWidth={isActive ? 2 : 1.8}
                         className={`shrink-0 ${
                           isActive
-                            ? "text-slate-900"
-                            : "text-white group-hover:text-slate-900"
+                            ? "text-white"
+                            : "text-Slate-900 group-hover:text-slate-900"
                         }`}
                       />
 
@@ -166,14 +166,14 @@ export default function Sidebar() {
         </nav>
 
         {/* Sidebar Footer */}
-        <div className="border-t border-slate-100 px-4">
-          <div className="rounded-xl bg-slate-900 px-3 py-3">
-            <p className="text-[15px] font-medium text-white">
+        <div className="border-t border-slate-200 px-4">
+          <div className="rounded-xl px-3 py-3">
+            <p className="text-[15px] font-medium text-slate-900">
               Store Administration
             </p>
 
             <button
-              className="mt-2 truncate text-sm font-semibold text-white px-3 py-1 border rounded-[8px] flex justify-center item-center gap-1"
+              className="mt-2 truncate text-sm font-semibold text-slate-900 px-3 py-2 border rounded-[8px] flex justify-center item-center gap-1"
               onClick={handleLogoutClick}
             >
               <span className="text-[12px]">Logout</span>

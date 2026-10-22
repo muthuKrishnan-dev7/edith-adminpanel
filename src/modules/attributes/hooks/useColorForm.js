@@ -1,5 +1,5 @@
-import { useState } from "react";
-import { addColor } from "../api/ColorApi";
+import { useEffect, useState } from "react";
+import { addColor, getColor, deleteColor } from "../api/ColorApi";
 
 export default function useColorForm() {
   const [isLoading, setIsLoading] = useState(false);
@@ -7,6 +7,21 @@ export default function useColorForm() {
     colorName: "",
     hexCode: "#00000",
   });
+
+  const [color, setColor] = useState([]);
+  useEffect(() => {
+    async function getColors() {
+      try {
+        const result = await getColor();
+        const data = result?.data ?? result;
+        setColor(Array.isArray(data) ? data : []);
+        console.log(data);
+      } catch (error) {
+        console.log("Erron on getColor: ", error);
+      }
+    }
+    getColors();
+  }, []);
 
   const handleChange = (event) => {
     const { name, value } = event.target;
@@ -36,11 +51,22 @@ export default function useColorForm() {
     }
   };
 
+  const handleDelete = async (colorId) => {
+    try {
+      const response = await deleteColor(colorId);
+      alert(response.data.message);
+    } catch (error) {
+      console.error("Failed to delete color:", error);
+    }
+  };
+
   return {
     isLoading,
     formData,
+    color,
     handleChange,
     handleColorChange,
     handleSubmit,
+    handleDelete,
   };
 }

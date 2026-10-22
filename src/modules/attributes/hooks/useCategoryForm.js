@@ -1,5 +1,10 @@
 import { useEffect, useState } from "react";
-import { addSubCategory, getCategories } from "../api/CategoryApi";
+import {
+  addSubCategory,
+  deleteSubcategory,
+  getCategories,
+  getCategoriesandSubcategory,
+} from "../api/CategoryApi";
 
 export default function useCategoryForm() {
   const [categories, setCategories] = useState([]);
@@ -26,6 +31,21 @@ export default function useCategoryForm() {
 
     fetchCategories();
   }, []);
+
+  useEffect(() => {
+    const fetchCategories2 = async () => {
+      try {
+        const response2 = await getCategoriesandSubcategory();
+        setCategoryAndSubcategory(response2.data);
+      } catch (error) {
+        console.error("Failed to fetch categories:", error);
+      }
+    };
+
+    fetchCategories2();
+  }, []);
+
+  const [categoryAndsubcategory, setCategoryAndSubcategory] = useState([]);
 
   const handleChange = (event) => {
     const { name, value } = event.target;
@@ -54,12 +74,23 @@ export default function useCategoryForm() {
     }
   };
 
+  const handleDelete = async (id) => {
+    try {
+      const response = await deleteSubcategory(id);
+      alert(response.data.message);
+    } catch (error) {
+      console.error("Failed to delete color:", error);
+    }
+  };
+
   return {
     categories,
+    categoryAndsubcategory,
     formData,
     isLoading,
     isCategoriesLoading,
     handleChange,
     handleSubmit,
+    handleDelete,
   };
 }

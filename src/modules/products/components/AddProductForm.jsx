@@ -1,24 +1,92 @@
 import {
   IconCamera,
   IconChevronDown,
-  IconGift,
   IconPlus,
-  IconSparkles,
-  IconTag,
   IconTrash,
-  IconX,
+  IconRefresh,
 } from "@tabler/icons-react";
 import useAddProductForm from "../hooks/useAddProductForm";
+6
+const inputClass =
+  "h-10 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm text-slate-800 outline-none transition placeholder:text-slate-400 focus:border-slate-400 focus:ring-2 focus:ring-slate-100";
 
-export default function AddProductForm() {
+const selectClass =
+  "h-10 w-full appearance-none rounded-lg border border-slate-200 bg-white px-3 pr-9 text-sm text-slate-700 outline-none transition focus:border-slate-400 focus:ring-2 focus:ring-slate-100 disabled:cursor-not-allowed disabled:bg-slate-50 disabled:text-slate-400";
+
+const labelClass =
+  "mb-1.5 block text-xs font-semibold text-slate-700 sm:text-sm";
+
+function Label({ htmlFor, required, children }) {
+  return (
+    <label htmlFor={htmlFor} className={labelClass}>
+      {children}
+      {required && <span className="ml-1 text-red-500">*</span>}
+    </label>
+  );
+}
+
+function SelectField({
+  id,
+  label,
+  name,
+  value,
+  onChange,
+  options,
+  placeholder,
+  required,
+  disabled,
+  className = "",
+}) {
+  return (
+    <div className={className}>
+      <Label htmlFor={id} required={required}>
+        {label}
+      </Label>
+
+      <div className="relative">
+        <select
+          id={id}
+          name={name}
+          value={value}
+          onChange={onChange}
+          disabled={disabled}
+          className={selectClass}
+        >
+          <option value="">{placeholder}</option>
+
+          {options.map((option) => (
+            <option key={option.id} value={option.id}>
+              {option.name}
+            </option>
+          ))}
+        </select>
+
+        <IconChevronDown
+          size={16}
+          stroke={1.8}
+          className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-slate-400"
+        />
+      </div>
+    </div>
+  );
+}
+
+export default function AddProductForm({ onClose }) {
   const {
     formData,
     categories,
     subcategories,
     attributes,
+    attributeValues,
     materials,
     genders,
+    colors,
     features,
+    loadingOptions,
+    optionsError,
+    submitting,
+    submitError,
+    submitSuccess,
     handleChange,
     handleVariantChange,
     toggleActive,
@@ -26,36 +94,48 @@ export default function AddProductForm() {
     addVariant,
     removeVariant,
     handleImageUpload,
+    handleSubmit,
     getFileInputRef,
   } = useAddProductForm();
 
   return (
-    <form className="w-full">
-      {/* Header */}
-      <div className="mb-6 flex items-start justify-between gap-4">
+    <form className="w-full" onSubmit={handleSubmit} noValidate>
+      {/* ==================== Header ==================== */}
+      <div className="mb-6 flex items-start justify-between gap-4 text-slate-900">
         <div>
-          <h1 className="text-xl font-bold tracking-tight text-white sm:text-2xl">
+          <h1 className="text-xl font-bold tracking-tight sm:text-2xl">
             Add Product
           </h1>
 
-          <p className="mt-1 text-xs text-white sm:text-sm">
+          <p className="mt-1 text-xs sm:text-sm">
             Create and publish a new product
           </p>
         </div>
 
         <button
           type="button"
-          className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-500 transition hover:bg-slate-50 hover:text-slate-700"
-          aria-label="Close add product"
+          onClick={() => window.location.reload()}
+          className="inline-flex h-10 items-center justify-center gap-2 rounded-lg border border-slate-200 bg-white px-4 text-sm font-medium shadow-sm transition hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-slate-300"
         >
-          <IconX size={18} stroke={1.8} />
+          <IconRefresh size={18} stroke={2} />
+          Refresh
         </button>
       </div>
 
-      {/* Main Grid */}
+      {loadingOptions && (
+        <p className="mb-4 text-sm text-slate-500">Loading options...</p>
+      )}
+
+      {optionsError && (
+        <p className="mb-4 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-600">
+          {optionsError}
+        </p>
+      )}
+
+      {/* ==================== Main Grid ==================== */}
       <div className="grid grid-cols-1 gap-5 xl:grid-cols-[minmax(0,1fr)_370px]">
         <div className="space-y-5">
-          {/* Basic Informations */}
+          {/* ==================== Basic Information ==================== */}
           <section className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6">
             <div className="mb-5">
               <h2 className="text-sm font-semibold text-slate-900 sm:text-base">
@@ -68,188 +148,86 @@ export default function AddProductForm() {
             </div>
 
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-              {/* Product Name */}
               <div className="sm:col-span-2">
-                <label className="mb-1.5 block text-xs font-semibold text-slate-700 sm:text-sm">
+                <Label htmlFor="name" required>
                   Product Name
-                  <span className="ml-1 text-red-500">*</span>
-                </label>
+                </Label>
 
                 <input
+                  id="name"
                   type="text"
                   name="name"
                   value={formData.name}
                   onChange={handleChange}
                   placeholder="Enter product name"
-                  className="h-10 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm text-slate-800 outline-none transition placeholder:text-slate-400 focus:border-slate-400 focus:ring-2 focus:ring-slate-100"
+                  className={inputClass}
                 />
               </div>
 
-              {/* Category */}
+              <SelectField
+                id="categoryId"
+                label="Category"
+                name="categoryId"
+                value={formData.categoryId}
+                onChange={handleChange}
+                options={categories}
+                placeholder="Select category"
+                required
+              />
 
-              <div>
-                <label className="mb-1.5 block text-xs font-semibold text-slate-700 sm:text-sm">
-                  Category
-                  <span className="ml-1 text-red-500">*</span>
-                </label>
+              <SelectField
+                id="subcategoryId"
+                label="Subcategory"
+                name="subcategoryId"
+                value={formData.subcategoryId}
+                onChange={handleChange}
+                options={subcategories}
+                placeholder={
+                  !formData.categoryId
+                    ? "Select category first"
+                    : subcategories.length === 0
+                      ? "No subcategories"
+                      : "Select subcategory"
+                }
+                required={subcategories.length > 0}
+                disabled={!formData.categoryId || subcategories.length === 0}
+              />
 
-                <div className="relative">
-                  <select
-                    name="categoryId"
-                    value={formData.categoryId}
-                    onChange={handleChange}
-                    className="h-10 w-full appearance-none rounded-lg border border-slate-200 bg-white px-3 pr-9 text-sm text-slate-700 outline-none transition focus:border-slate-400 focus:ring-2 focus:ring-slate-100"
-                  >
-                    <option value="">Select category</option>
+              <SelectField
+                id="attributeId"
+                label="Attribute Type"
+                name="attributeId"
+                value={formData.attributeId}
+                onChange={handleChange}
+                options={attributes}
+                placeholder="Select attribute type"
+              />
 
-                    {categories.map((option) => (
-                      <option key={option.id} value={option.id}>
-                        {option.name}
-                      </option>
-                    ))}
-                  </select>
+              <SelectField
+                id="material"
+                label="Material"
+                name="material"
+                value={formData.material}
+                onChange={handleChange}
+                options={materials}
+                placeholder="Select material"
+              />
 
-                  <IconChevronDown
-                    size={16}
-                    stroke={1.8}
-                    className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-slate-400"
-                  />
-                </div>
-              </div>
-
-              {/* Subcategory */}
-
-              <div>
-                <label className="mb-1.5 block text-xs font-semibold text-slate-700 sm:text-sm">
-                  Subcategory
-                  <span className="ml-1 text-red-500">*</span>
-                </label>
-
-                <div className="relative">
-                  <select
-                    name="subcategoryId"
-                    value={formData.subcategoryId}
-                    onChange={handleChange}
-                    className="h-10 w-full appearance-none rounded-lg border border-slate-200 bg-white px-3 pr-9 text-sm text-slate-700 outline-none transition focus:border-slate-400 focus:ring-2 focus:ring-slate-100"
-                  >
-                    <option value="">Select subcategory</option>
-
-                    {subcategories.map((option) => (
-                      <option key={option.id} value={option.id}>
-                        {option.name}
-                      </option>
-                    ))}
-                  </select>
-
-                  <IconChevronDown
-                    size={16}
-                    stroke={1.8}
-                    className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-slate-400"
-                  />
-                </div>
-              </div>
-
-              {/* Attribute Type */}
-
-              <div>
-                <label className="mb-1.5 block text-xs font-semibold text-slate-700 sm:text-sm">
-                  Attribute Type
-                </label>
-
-                <div className="relative">
-                  <select
-                    name="attributeId"
-                    value={formData.attributeId}
-                    onChange={handleChange}
-                    className="h-10 w-full appearance-none rounded-lg border border-slate-200 bg-white px-3 pr-9 text-sm text-slate-700 outline-none transition focus:border-slate-400 focus:ring-2 focus:ring-slate-100"
-                  >
-                    <option value="">Select attribute type</option>
-
-                    {attributes.map((option) => (
-                      <option key={option.id} value={option.id}>
-                        {option.name}
-                      </option>
-                    ))}
-                  </select>
-
-                  <IconChevronDown
-                    size={16}
-                    stroke={1.8}
-                    className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-slate-400"
-                  />
-                </div>
-              </div>
-
-              {/* Material */}
-
-              <div>
-                <label className="mb-1.5 block text-xs font-semibold text-slate-700 sm:text-sm">
-                  Material
-                </label>
-
-                <div className="relative">
-                  <select
-                    name="material"
-                    value={formData.material}
-                    onChange={handleChange}
-                    className="h-10 w-full appearance-none rounded-lg border border-slate-200 bg-white px-3 pr-9 text-sm text-slate-700 outline-none transition focus:border-slate-400 focus:ring-2 focus:ring-slate-100"
-                  >
-                    <option value="">Select material</option>
-
-                    {materials.map((option) => (
-                      <option key={option.id} value={option.id}>
-                        {option.name}
-                      </option>
-                    ))}
-                  </select>
-
-                  <IconChevronDown
-                    size={16}
-                    stroke={1.8}
-                    className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-slate-400"
-                  />
-                </div>
-              </div>
-
-              {/* Gender */}
-
-              <div>
-                <label className="mb-1.5 block text-xs font-semibold text-slate-700 sm:text-sm">
-                  Gender
-                </label>
-
-                <div className="relative">
-                  <select
-                    name="gender"
-                    value={formData.gender}
-                    onChange={handleChange}
-                    className="h-10 w-full appearance-none rounded-lg border border-slate-200 bg-white px-3 pr-9 text-sm text-slate-700 outline-none transition focus:border-slate-400 focus:ring-2 focus:ring-slate-100"
-                  >
-                    <option value="">Select gender</option>
-
-                    {genders.map((option) => (
-                      <option key={option.id} value={option.id}>
-                        {option.name}
-                      </option>
-                    ))}
-                  </select>
-
-                  <IconChevronDown
-                    size={16}
-                    stroke={1.8}
-                    className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-slate-400"
-                  />
-                </div>
-              </div>
-
-              {/* Description */}
+              <SelectField
+                id="gender"
+                label="Gender"
+                name="gender"
+                value={formData.gender}
+                onChange={handleChange}
+                options={genders}
+                placeholder="Select gender"
+              />
 
               <div className="sm:col-span-2">
-                <label className="mb-1.5 block text-xs font-semibold text-slate-700 sm:text-sm">
-                  Description
-                </label>
+                <Label htmlFor="description">Description</Label>
 
                 <textarea
+                  id="description"
                   name="description"
                   value={formData.description}
                   onChange={handleChange}
@@ -261,29 +239,25 @@ export default function AddProductForm() {
             </div>
           </section>
 
-          {/* Variants  */}
-
+          {/* ==================== Variants ==================== */}
           <section className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6">
-            <div className="mb-5 flex items-start justify-between gap-4">
-              <div>
-                <h2 className="text-sm font-semibold text-slate-900 sm:text-base">
-                  Variants
-                </h2>
+            <div className="mb-5">
+              <h2 className="text-sm font-semibold text-slate-900 sm:text-base">
+                Variants
+              </h2>
 
-                <p className="mt-1 text-xs text-slate-400">
-                  Add pricing, stock, attributes and images for each variant.
-                </p>
-              </div>
+              <p className="mt-1 text-xs text-slate-400">
+                Add pricing, stock, attributes and images for each variant.
+              </p>
             </div>
 
             <div className="space-y-5">
               {formData.variants.map((variant, variantIndex) => (
                 <div
-                  key={variantIndex}
+                  key={variant.id}
                   className="rounded-xl border border-slate-200 bg-slate-50/50 p-4 sm:p-5"
                 >
                   {/* Variant Header */}
-
                   <div className="mb-5 flex items-center justify-between">
                     <div>
                       <p className="text-sm font-semibold text-slate-800">
@@ -308,63 +282,63 @@ export default function AddProductForm() {
                   </div>
 
                   <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                    {/* Attribute Value */}
+                    {/* Attribute Value (selected attribute type-oda values) */}
+                    <SelectField
+                      id={`attributeValue-${variant.id}`}
+                      label="Attribute Value"
+                      name="attributeValue"
+                      value={variant.attributeValue}
+                      onChange={(e) => handleVariantChange(variantIndex, e)}
+                      options={attributeValues}
+                      placeholder={
+                        !formData.attributeId
+                          ? "Select attribute type first"
+                          : attributeValues.length === 0
+                            ? "No values available"
+                            : "Select attribute value"
+                      }
+                      disabled={
+                        !formData.attributeId || attributeValues.length === 0
+                      }
+                    />
 
-                    <div>
-                      <label className="mb-1.5 block text-xs font-semibold text-slate-700 sm:text-sm">
-                        Attribute Value
-                      </label>
-
-                      <input
-                        type="text"
-                        name="attributeValue"
-                        value={variant.attributeValue}
-                        placeholder="Enter attribute value"
-                        onChange={(e) => handleVariantChange(variantIndex, e)}
-                        className="h-10 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm text-slate-800 outline-none transition placeholder:text-slate-400 focus:border-slate-400 focus:ring-2 focus:ring-slate-100"
-                      />
-                    </div>
-
-                    {/* Color */}
-
-                    <div>
-                      <label className="mb-1.5 block text-xs font-semibold text-slate-700 sm:text-sm">
-                        Color
-                      </label>
-
-                      <input
-                        type="text"
-                        name="color"
-                        value={variant.color}
-                        placeholder="Enter color"
-                        onChange={(e) => handleVariantChange(variantIndex, e)}
-                        className="h-10 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm text-slate-800 outline-none transition placeholder:text-slate-400 focus:border-slate-400 focus:ring-2 focus:ring-slate-100"
-                      />
-                    </div>
+                    {/* Color (DB colors dropdown) */}
+                    <SelectField
+                      id={`color-${variant.id}`}
+                      label="Color"
+                      name="color"
+                      value={variant.color}
+                      onChange={(e) => handleVariantChange(variantIndex, e)}
+                      options={colors.map((c) => ({
+                        id: c.name,
+                        name: c.name,
+                      }))}
+                      placeholder="Select color"
+                    />
 
                     {/* Stock Quantity */}
-
                     <div>
-                      <label className="mb-1.5 block text-xs font-semibold text-slate-700 sm:text-sm">
+                      <Label htmlFor={`stockQuantity-${variant.id}`} required>
                         Stock Quantity
-                      </label>
+                      </Label>
 
                       <input
+                        id={`stockQuantity-${variant.id}`}
                         type="number"
                         name="stockQuantity"
+                        min="0"
                         value={variant.stockQuantity}
                         placeholder="Enter quantity"
                         onChange={(e) => handleVariantChange(variantIndex, e)}
-                        className="h-10 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm text-slate-800 outline-none transition placeholder:text-slate-400 focus:border-slate-400 focus:ring-2 focus:ring-slate-100"
+                        className={inputClass}
                       />
                     </div>
 
                     {/* Price */}
-
                     <div>
-                      <label className="mb-1.5 block text-xs font-semibold text-slate-700 sm:text-sm">
+                      <Label htmlFor={`price-${variant.id}`} required>
                         Price
-                      </label>
+                      </Label>
 
                       <div className="relative">
                         <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sm text-slate-400">
@@ -372,22 +346,23 @@ export default function AddProductForm() {
                         </span>
 
                         <input
+                          id={`price-${variant.id}`}
                           type="number"
                           name="price"
+                          min="0"
                           value={variant.price}
                           placeholder="0.00"
                           onChange={(e) => handleVariantChange(variantIndex, e)}
-                          className="h-10 w-full rounded-lg border border-slate-200 bg-white pl-8 pr-3 text-sm text-slate-800 outline-none transition placeholder:text-slate-400 focus:border-slate-400 focus:ring-2 focus:ring-slate-100"
+                          className={`${inputClass} pl-8`}
                         />
                       </div>
                     </div>
 
                     {/* Offer Price */}
-
                     <div>
-                      <label className="mb-1.5 block text-xs font-semibold text-slate-700 sm:text-sm">
+                      <Label htmlFor={`offerPrice-${variant.id}`}>
                         Offer Price
-                      </label>
+                      </Label>
 
                       <div className="relative">
                         <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sm text-slate-400">
@@ -395,18 +370,19 @@ export default function AddProductForm() {
                         </span>
 
                         <input
+                          id={`offerPrice-${variant.id}`}
                           type="number"
                           name="offerPrice"
+                          min="0"
                           value={variant.offerPrice}
                           placeholder="0.00"
                           onChange={(e) => handleVariantChange(variantIndex, e)}
-                          className="h-10 w-full rounded-lg border border-slate-200 bg-white pl-8 pr-3 text-sm text-slate-800 outline-none transition placeholder:text-slate-400 focus:border-slate-400 focus:ring-2 focus:ring-slate-100"
+                          className={`${inputClass} pl-8`}
                         />
                       </div>
                     </div>
 
                     {/* Discount */}
-
                     <div className="rounded-xl border border-orange-100 bg-orange-50/60 p-4 sm:col-span-2">
                       <div className="mb-4 flex items-center justify-between gap-4">
                         <div>
@@ -429,6 +405,7 @@ export default function AddProductForm() {
                             onChange={(e) =>
                               handleVariantChange(variantIndex, e)
                             }
+                            aria-label="Discount percentage"
                             className="h-9 w-14 bg-transparent px-2 text-center text-sm font-semibold text-orange-600 outline-none"
                           />
 
@@ -445,6 +422,7 @@ export default function AddProductForm() {
                         max="90"
                         value={variant.discount || 0}
                         onChange={(e) => handleVariantChange(variantIndex, e)}
+                        aria-label="Discount slider"
                         className="h-1.5 w-full cursor-pointer appearance-none rounded-full bg-slate-300 accent-orange-500"
                       />
 
@@ -458,30 +436,40 @@ export default function AddProductForm() {
                         <span className="text-slate-500">Customer pays</span>
 
                         <div className="flex items-center gap-2">
-                          <span className="text-slate-400 line-through">
-                            ₹{Number(variant.price || 0).toFixed(2)}
-                          </span>
+                          {Number(variant.offerPrice) > 0 &&
+                            Number(variant.offerPrice) <
+                              Number(variant.price) && (
+                              <span className="text-slate-400 line-through">
+                                ₹{Number(variant.price || 0).toFixed(2)}
+                              </span>
+                            )}
 
                           <span className="text-base font-bold text-slate-900">
-                            ₹{Number(variant.offerPrice || 0).toFixed(2)}
+                            ₹
+                            {Number(
+                              variant.offerPrice || variant.price || 0,
+                            ).toFixed(2)}
                           </span>
                         </div>
                       </div>
                     </div>
 
                     {/* Variant Images */}
-
                     <div className="sm:col-span-2">
-                      <label className="mb-2 block text-xs font-semibold text-slate-700 sm:text-sm">
+                      <span className="mb-2 block text-xs font-semibold text-slate-700 sm:text-sm">
                         Variant Images
-                      </label>
+                        <span className="ml-1 text-red-500">*</span>
+                        <span className="ml-2 text-[10px] font-normal text-slate-400">
+                          Image 1 is the primary image
+                        </span>
+                      </span>
 
                       <div className="grid grid-cols-2 gap-3">
                         {[0, 1].map((imageIndex) => {
                           const imageUrl = variant.images[imageIndex]?.imgUrl;
 
                           const inputRef = getFileInputRef(
-                            variantIndex,
+                            variant.id,
                             imageIndex,
                           );
 
@@ -489,8 +477,9 @@ export default function AddProductForm() {
                             <div key={imageIndex}>
                               <button
                                 type="button"
+                                disabled={submitting}
                                 onClick={() => inputRef.current?.click()}
-                                className="group relative h-36 w-full overflow-hidden rounded-xl border-2 border-dashed border-slate-200 bg-slate-50 transition hover:border-slate-300 hover:bg-slate-100"
+                                className="group relative h-36 w-full overflow-hidden rounded-xl border-2 border-dashed border-slate-200 bg-slate-50 transition hover:border-slate-300 hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-60"
                               >
                                 {imageUrl ? (
                                   <>
@@ -542,11 +531,11 @@ export default function AddProductForm() {
               ))}
 
               {/* Add Variant */}
-
               <button
                 type="button"
                 onClick={addVariant}
-                className="flex h-10 w-full items-center justify-center gap-2 rounded-lg border border-dashed border-slate-300 bg-white text-sm font-semibold text-slate-600 transition hover:border-slate-400 hover:bg-slate-50"
+                disabled={submitting}
+                className="flex h-10 w-full items-center justify-center gap-2 rounded-lg border border-dashed border-slate-300 bg-white text-sm font-semibold text-slate-600 transition hover:border-slate-400 hover:bg-slate-50 disabled:opacity-60"
               >
                 <IconPlus size={17} stroke={1.8} />
                 Add Variant
@@ -554,9 +543,9 @@ export default function AddProductForm() {
             </div>
           </section>
         </div>
-        <div className="space-y-5">
-          {/* Visibility  */}
 
+        <div className="space-y-5">
+          {/* Visibility */}
           <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
             <p className="text-xs font-semibold uppercase tracking-[0.12em] text-slate-400">
               Visibility
@@ -592,7 +581,6 @@ export default function AddProductForm() {
           </section>
 
           {/* Featured */}
-
           <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
             <div>
               <p className="text-sm font-semibold text-slate-800">Featured</p>
@@ -602,32 +590,62 @@ export default function AddProductForm() {
               </p>
             </div>
 
-            <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-2">
-              {features.map((option) => {
-                const OptionIcon = option.icon;
+            {features.length === 0 ? (
+              <p className="mt-4 text-xs text-slate-400">
+                No featured options available.
+              </p>
+            ) : (
+              <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-2">
+                {features.map((option) => {
+                  const OptionIcon = option.icon;
 
-                const isSelected = formData.featured === option.value;
+                  const isSelected = formData.featured === option.value;
 
-                return (
-                  <button
-                    key={option.value}
-                    type="button"
-                    onClick={() => selectFeatured(option.value)}
-                    className={`flex min-h-[68px] flex-col items-center justify-center gap-1.5 rounded-lg border px-2 py-2 text-center transition ${
-                      isSelected
-                        ? "border-blue-300 bg-blue-50 text-blue-600 ring-1 ring-blue-100"
-                        : "border-slate-200 bg-white text-slate-500 hover:border-slate-300 hover:bg-slate-50"
-                    }`}
-                  >
-                    <OptionIcon size={18} stroke={1.8} />
+                  return (
+                    <button
+                      key={option.value}
+                      type="button"
+                      onClick={() => selectFeatured(option.value)}
+                      aria-pressed={isSelected}
+                      className={`flex min-h-[68px] flex-col items-center justify-center gap-1.5 rounded-lg border px-2 py-2 text-center transition ${
+                        isSelected
+                          ? "border-blue-300 bg-blue-50 text-blue-600 ring-1 ring-blue-100"
+                          : "border-slate-200 bg-white text-slate-500 hover:border-slate-300 hover:bg-slate-50"
+                      }`}
+                    >
+                      <OptionIcon size={18} stroke={1.8} />
 
-                    <span className="line-clamp-1 text-[10px] font-semibold">
-                      {option.label}
-                    </span>
-                  </button>
-                );
-              })}
-            </div>
+                      <span className="line-clamp-1 text-[10px] font-semibold">
+                        {option.label}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+          </section>
+
+          {/* Submit */}
+          <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+            {submitError && (
+              <p className="mb-3 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-600">
+                {submitError}
+              </p>
+            )}
+
+            {submitSuccess && (
+              <p className="mb-3 rounded-lg border border-green-200 bg-green-50 px-3 py-2 text-xs text-green-700">
+                {submitSuccess}
+              </p>
+            )}
+
+            <button
+              type="submit"
+              disabled={submitting || loadingOptions}
+              className="h-10 w-full rounded-lg bg-blue-600 text-sm font-semibold text-white transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-60"
+            >
+              {submitting ? "Saving..." : "Add Product"}
+            </button>
           </section>
         </div>
       </div>

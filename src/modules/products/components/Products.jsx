@@ -321,17 +321,17 @@ export default function Products() {
   return (
     <section className="space-y-6">
       {/* Header */}
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-center text-slate-900 sm:justify-between">
         <div>
           <div className="flex items-center gap-2">
-            <IconPackage size={24} stroke={2} className="text-white" />
+            <IconPackage size={24} stroke={2} />
 
-            <h1 className="text-xl font-bold tracking-tight text-white sm:text-2xl">
+            <h1 className="text-xl font-bold tracking-tight sm:text-2xl">
               Products Management
             </h1>
           </div>
 
-          <p className="mt-1 text-sm text-white">
+          <p className="mt-1 text-sm">
             Manage your store products, pricing and availability.
           </p>
         </div>
@@ -339,7 +339,7 @@ export default function Products() {
         <button
           type="button"
           onClick={() => window.location.reload()}
-          className="inline-flex h-10 items-center justify-center gap-2 rounded-lg border border-slate-200 bg-white px-4 text-sm font-medium text-slate-700 shadow-sm transition hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-slate-300"
+          className="inline-flex h-10 items-center justify-center gap-2 rounded-lg border border-slate-200 bg-white px-4 text-sm font-medium shadow-sm transition hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-slate-300"
         >
           <IconRefresh size={18} stroke={2} />
           Refresh
