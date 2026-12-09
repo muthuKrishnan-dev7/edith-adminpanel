@@ -1,5 +1,6 @@
-import { IconX, IconTrash } from "@tabler/icons-react";
+import { IconShirt, IconTrash } from "@tabler/icons-react";
 import useMaterialForm from "../hooks/useMaterialForm";
+import PageHeader from "../../../components/PageHeader";
 
 export default function MaterialForm() {
   const {
@@ -18,25 +19,14 @@ export default function MaterialForm() {
   ];
 
   return (
-    <>
+    <div className="w-full">
       {/* Header */}
-      <div className="mb-6 px-3 text-slate-900 flex items-start justify-between gap-4">
-        <div>
-          <h1 className="text-lg font-semibold sm:text-xl">Add Material</h1>
+      <PageHeader
+        head={"Add Material"}
+        subhead={"Add a new material for your products"}
+        icon={<IconShirt size={24} stroke={2} />}
+      />
 
-          <p className="mt-1 text-xs sm:text-sm">
-            Add a new material for your products
-          </p>
-        </div>
-
-        <button
-          type="button"
-          className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-slate-200 transition hover:bg-slate-100 hover:text-slate-700"
-          aria-label="Close add color"
-        >
-          <IconX size={18} stroke={1.8} />
-        </button>
-      </div>
       <form
         onSubmit={handleSubmit}
         className="w-full rounded-2xl border border-slate-200 bg-white p-6 shadow-sm"
@@ -149,6 +139,6 @@ export default function MaterialForm() {
           </div>
         </div>
       </div>
-    </>
+    </div>
   );
 }

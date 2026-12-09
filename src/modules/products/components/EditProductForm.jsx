@@ -1,828 +1,378 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useNavigate, useParams } from "react-router-dom";
 import {
-  IconCamera,
+  IconAlertCircle,
+  IconArrowLeft,
+  IconBox,
   IconCheck,
-  IconChevronDown,
+  IconEdit,
   IconRefresh,
-  IconTag,
+  IconTrash,
   IconX,
 } from "@tabler/icons-react";
+import useEditProductForm from "../hooks/useEditProductForm";
 
-const BADGE_OPTIONS = [
-  { value: "", label: "No Badge" },
-  { value: "new", label: "New Arrival" },
-  { value: "best-seller", label: "Best Seller" },
-  { value: "featured", label: "Featured" },
-  { value: "limited", label: "Limited Edition" },
-];
+const inputClass =
+  "h-10 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-slate-400 focus:ring-2 focus:ring-slate-100 disabled:bg-slate-50 disabled:text-slate-500";
 
-const CATEGORY_OPTIONS = [
-  { value: "", label: "Select Category" },
-  { value: "men", label: "Men" },
-  { value: "women", label: "Women" },
-  { value: "kids", label: "Kids" },
-];
+export default function EditProductForm() {
+  const { productId } = useParams();
+  const navigate = useNavigate();
 
-const SUBCATEGORY_OPTIONS = [
-  { value: "", label: "Select Subcategory" },
-  { value: "shirts", label: "Shirts" },
-  { value: "tshirts", label: "T-Shirts" },
-  { value: "jeans", label: "Jeans" },
-  { value: "pants", label: "Pants" },
-];
+  const {
+    loading,
+    loadError,
+    form,
+    info,
+    features,
+    isEditing,
+    busy,
+    submitting,
+    hasChanges,
+    submitError,
+    submitSuccess,
+    handleChange,
+    toggleProductActive,
+    toggleVariantActive,
+    handleVariantChange,
+    startEdit,
+    clearChanges,
+    handleSubmit,
+    handleDeleteProduct,
+    handleDeleteVariant,
+  } = useEditProductForm(productId);
 
-const ATTRIBUTE_TYPE_OPTIONS = [
-  { value: "", label: "Select Attribute" },
-  { value: "size", label: "Size" },
-  { value: "weight", label: "Weight" },
-  { value: "number-size", label: "Number Size" },
-];
+  const goBack = () => navigate("/admin/dashboard/products");
+  const locked = !isEditing || busy; // edit click pannina thaan fields edit aagum
 
-const ATTRIBUTE_VALUE_OPTIONS = {
-  size: ["S", "M", "L", "XL", "XXL"],
-  weight: ["250g", "500g", "1kg", "2kg"],
-  "number-size": ["28", "30", "32", "34", "36", "38"],
-};
-
-const MATERIAL_OPTIONS = [
-  { value: "", label: "Select Material" },
-  { value: "cotton", label: "Cotton" },
-  { value: "linen", label: "Linen" },
-  { value: "polyester", label: "Polyester" },
-  { value: "denim", label: "Denim" },
-];
-
-const GENDER_OPTIONS = [
-  { value: "", label: "Select Gender" },
-  { value: "men", label: "Men" },
-  { value: "women", label: "Women" },
-  { value: "unisex", label: "Unisex" },
-];
-
-function createFormData(product) {
-  return {
-    id: product?.id ?? "",
-    name: product?.name ?? "",
-    description: product?.description ?? "",
-    category: product?.category ?? "",
-    subcategory: product?.subcategory ?? "",
-    attributeType: product?.attributeType ?? "",
-    attributeValue: product?.attributeValue ?? "",
-    color: product?.color ?? "",
-    stockQuantity: product?.stockQuantity ?? "",
-    material: product?.material ?? "",
-    gender: product?.gender ?? "",
-    price: product?.price ?? "",
-    offerPrice: product?.offerPrice ?? "",
-    discount: product?.discount ?? 0,
-    badge: product?.badge ?? "",
-    active: product?.active ?? true,
-    imageOne: product?.imageOne ?? "",
-    imageTwo: product?.imageTwo ?? "",
-  };
-}
-
-function calculateDiscount(price, offerPrice) {
-  const originalPrice = Number(price);
-  const discountedPrice = Number(offerPrice);
-
-  if (
-    !originalPrice ||
-    originalPrice <= 0 ||
-    !discountedPrice ||
-    discountedPrice < 0 ||
-    discountedPrice > originalPrice
-  ) {
-    return 0;
-  }
-
-  return Math.round(
-    ((originalPrice - discountedPrice) / originalPrice) * 100
-  );
-}
-
-function calculateOfferPrice(price, discount) {
-  const originalPrice = Number(price);
-  const discountPercentage = Number(discount);
-
-  if (!originalPrice || originalPrice <= 0) {
-    return "";
-  }
-
-  const calculatedPrice =
-    originalPrice - (originalPrice * discountPercentage) / 100;
-
-  return Number(calculatedPrice.toFixed(2));
-}
-
-export default function EditProductForm({
-  product,
-  onDone,
-  onCancel,
-}) {
-  const [formData, setFormData] = useState(() =>
-    createFormData(product)
-  );
-
-  const [errors, setErrors] = useState({});
-
-  const imageOneInputRef = useRef(null);
-  const imageTwoInputRef = useRef(null);
-
-  useEffect(() => {
-    setFormData(createFormData(product));
-    setErrors({});
-  }, [product]);
-
-  const attributeValues = useMemo(() => {
-    return ATTRIBUTE_VALUE_OPTIONS[formData.attributeType] ?? [];
-  }, [formData.attributeType]);
-
-  const handleFieldChange = (field, value) => {
-    setFormData((currentData) => ({
-      ...currentData,
-      [field]: value,
-    }));
-
-    setErrors((currentErrors) => ({
-      ...currentErrors,
-      [field]: "",
-    }));
+  const confirmDeleteProduct = () => {
+    if (window.confirm(`Delete "${info.name}" and all its variants?`)) {
+      handleDeleteProduct();
+    }
   };
 
-  const handlePriceChange = (value) => {
-    const discount = calculateDiscount(value, formData.offerPrice);
-
-    setFormData((currentData) => ({
-      ...currentData,
-      price: value,
-      discount,
-    }));
+  const confirmDeleteVariant = (variantId) => {
+    if (window.confirm("Delete this variant?")) handleDeleteVariant(variantId);
   };
 
-  const handleOfferPriceChange = (value) => {
-    const discount = calculateDiscount(formData.price, value);
-
-    setFormData((currentData) => ({
-      ...currentData,
-      offerPrice: value,
-      discount,
-    }));
-  };
-
-  const handleDiscountChange = (value) => {
-    const offerPrice = calculateOfferPrice(
-      formData.price,
-      value
+  if (loading) {
+    return (
+      <div className="flex min-h-80 flex-col items-center justify-center gap-3 text-slate-500">
+        <IconRefresh size={28} className="animate-spin" />
+        <p className="text-sm">Loading product...</p>
+      </div>
     );
+  }
 
-    setFormData((currentData) => ({
-      ...currentData,
-      discount: value,
-      offerPrice,
-    }));
-  };
+  if (loadError) {
+    return (
+      <div className="flex min-h-80 flex-col items-center justify-center gap-3 text-center">
+        <IconAlertCircle size={28} className="text-red-500" />
+        <p className="text-sm text-red-600">{loadError}</p>
+        <button
+          type="button"
+          onClick={goBack}
+          className="text-sm font-semibold text-slate-900 underline underline-offset-4"
+        >
+          Back to products
+        </button>
+      </div>
+    );
+  }
 
-  const handleAttributeTypeChange = (value) => {
-    setFormData((currentData) => ({
-      ...currentData,
-      attributeType: value,
-      attributeValue: "",
-    }));
-  };
-
-  const handleImageChange = (event, imageField) => {
-    const file = event.target.files?.[0];
-
-    if (!file) {
-      return;
-    }
-
-    const previewUrl = URL.createObjectURL(file);
-
-    setFormData((currentData) => ({
-      ...currentData,
-      [imageField]: previewUrl,
-    }));
-  };
-
-  const handleReset = () => {
-    setFormData(createFormData(product));
-    setErrors({});
-  };
-
-  const validateForm = () => {
-    const validationErrors = {};
-
-    if (!formData.name.trim()) {
-      validationErrors.name = "Product name is required.";
-    }
-
-    if (!formData.category) {
-      validationErrors.category = "Category is required.";
-    }
-
-    if (!formData.subcategory) {
-      validationErrors.subcategory = "Subcategory is required.";
-    }
-
-    if (!formData.price || Number(formData.price) <= 0) {
-      validationErrors.price = "Enter a valid price.";
-    }
-
-    if (
-      formData.offerPrice === "" ||
-      Number(formData.offerPrice) < 0
-    ) {
-      validationErrors.offerPrice = "Enter a valid offer price.";
-    }
-
-    if (
-      formData.offerPrice !== "" &&
-      Number(formData.offerPrice) > Number(formData.price)
-    ) {
-      validationErrors.offerPrice =
-        "Offer price cannot be greater than the original price.";
-    }
-
-    if (
-      formData.stockQuantity === "" ||
-      Number(formData.stockQuantity) < 0
-    ) {
-      validationErrors.stockQuantity =
-        "Enter a valid stock quantity.";
-    }
-
-    setErrors(validationErrors);
-
-    return Object.keys(validationErrors).length === 0;
-  };
-
-  const handleSubmit = (event) => {
-    event.preventDefault();
-
-    if (!validateForm()) {
-      return;
-    }
-
-    onDone?.(formData);
-  };
+  const readOnlyInfo = [
+    ["Name", info.name],
+    ["Slug", info.slug],
+    ["Category", info.category],
+    ["Subcategory", info.subcategory],
+    ["Attribute type", info.attributeType],
+    ["Gender", info.gender],
+    ["Material", info.material],
+  ];
 
   return (
-    <form
-      onSubmit={handleSubmit}
-      className="w-full"
-    >
+    <form onSubmit={handleSubmit} className="space-y-6">
       {/* Header */}
-      <div className="mb-6 flex items-start justify-between gap-4 text-slate-900">
-        <div>
-          <h1 className="text-lg font-semibold sm:text-xl">
-            Edit Product
-          </h1>
-
-          <p className="mt-1 text-xs sm:text-sm">
-            Update the Product Details
-          </p>
-        </div>
+      <div className="flex items-center justify-between gap-3">
+        <button
+          type="button"
+          onClick={goBack}
+          className="inline-flex items-center gap-2 text-sm font-medium text-slate-600 hover:text-slate-900"
+        >
+          <IconArrowLeft size={18} />
+          Back to products
+        </button>
 
         <button
           type="button"
-          onClick={onCancel}
-          className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-slate-200 transition hover:bg-slate-100 hover:text-slate-700"
-          aria-label="Close edit product"
+          onClick={confirmDeleteProduct}
+          disabled={busy || isEditing}
+          className="inline-flex h-10 items-center gap-2 rounded-lg border border-red-200 bg-white px-4 text-sm font-medium text-red-600 hover:bg-red-50 disabled:opacity-50"
         >
-          <IconX size={18} stroke={1.8} />
+          <IconTrash size={16} />
+          Delete product
         </button>
       </div>
 
-      {/* Basic Information */}
-      <section className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6">
-        <div className="mb-5">
-          <h2 className="text-sm font-semibold text-slate-900 sm:text-base">
-            Basic Information
-          </h2>
+      {/* Messages */}
+      {submitError && (
+        <p className="rounded-xl border border-red-100 bg-red-50 px-4 py-2 text-sm text-red-600">
+          {submitError}
+        </p>
+      )}
+      {submitSuccess && (
+        <p className="flex items-center gap-2 rounded-xl border border-emerald-100 bg-emerald-50 px-4 py-2 text-sm text-emerald-700">
+          <IconCheck size={16} />
+          {submitSuccess}
+        </p>
+      )}
 
-          <p className="mt-1 text-xs text-slate-400">
-            Manage the basic information of this product.
-          </p>
-        </div>
+      {/* Product card */}
+      <div className="space-y-5 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+        <h2 className="text-base font-semibold text-slate-900">Product</h2>
 
-        <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
-          <FormField
-            label="Product Name"
-            required
-            value={formData.name}
-            error={errors.name}
-            onChange={(event) =>
-              handleFieldChange("name", event.target.value)
-            }
-            placeholder="Enter product name"
-          />
-
-          <SelectField
-            label="Category"
-            required
-            value={formData.category}
-            error={errors.category}
-            options={CATEGORY_OPTIONS}
-            onChange={(event) =>
-              handleFieldChange("category", event.target.value)
-            }
-          />
-
-          <SelectField
-            label="Subcategory"
-            required
-            value={formData.subcategory}
-            error={errors.subcategory}
-            options={SUBCATEGORY_OPTIONS}
-            onChange={(event) =>
-              handleFieldChange(
-                "subcategory",
-                event.target.value
-              )
-            }
-          />
-
-          <SelectField
-            label="Attribute Type"
-            value={formData.attributeType}
-            options={ATTRIBUTE_TYPE_OPTIONS}
-            onChange={(event) =>
-              handleAttributeTypeChange(event.target.value)
-            }
-          />
-
-          <SelectField
-            label="Attribute Value"
-            value={formData.attributeValue}
-            options={[
-              {
-                value: "",
-                label: "Select Value",
-              },
-              ...attributeValues.map((value) => ({
-                value,
-                label: value,
-              })),
-            ]}
-            disabled={!formData.attributeType}
-            onChange={(event) =>
-              handleFieldChange(
-                "attributeValue",
-                event.target.value
-              )
-            }
-          />
-
-          <FormField
-            label="Color"
-            value={formData.color}
-            onChange={(event) =>
-              handleFieldChange("color", event.target.value)
-            }
-            placeholder="Enter color"
-          />
-
-          <FormField
-            label="Stock Quantity"
-            required
-            type="number"
-            value={formData.stockQuantity}
-            error={errors.stockQuantity}
-            onChange={(event) =>
-              handleFieldChange(
-                "stockQuantity",
-                event.target.value
-              )
-            }
-            placeholder="Enter stock quantity"
-          />
-
-          <SelectField
-            label="Material"
-            value={formData.material}
-            options={MATERIAL_OPTIONS}
-            onChange={(event) =>
-              handleFieldChange(
-                "material",
-                event.target.value
-              )
-            }
-          />
-
-          <SelectField
-            label="Gender"
-            value={formData.gender}
-            options={GENDER_OPTIONS}
-            onChange={(event) =>
-              handleFieldChange("gender", event.target.value)
-            }
-          />
-
-          <div className="lg:col-span-2">
-            <label className="mb-1.5 block text-xs font-semibold text-slate-700 sm:text-sm">
-              Description
-            </label>
-
-            <textarea
-              value={formData.description}
-              onChange={(event) =>
-                handleFieldChange(
-                  "description",
-                  event.target.value
-                )
-              }
-              rows={4}
-              placeholder="Enter product description"
-              className="w-full resize-none rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-800 outline-none transition placeholder:text-slate-400 focus:border-slate-400 focus:ring-2 focus:ring-slate-100"
-            />
-          </div>
-        </div>
-      </section>
-
-      {/* =====================================================
-          IMAGES + PRICING
-          ===================================================== */}
-      <section className="mt-5 grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1fr)_320px]">
-        {/* ================= IMAGES ================= */}
-        <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6">
-          <div className="mb-5">
-            <h2 className="text-sm font-semibold text-slate-900 sm:text-base">
-              Product Images
-            </h2>
-
-            <p className="mt-1 text-xs text-slate-400">
-              Click an image to replace it.
-            </p>
-          </div>
-
-          {/* 
-            Desktop:
-            Image 1
-            Image 2
-
-            Mobile:
-            Image 1 | Image 2
-          */}
-          <div className="flex flex-row flex-wrap gap-4 lg:flex-col">
-            <ProductImage
-              image={formData.imageOne}
-              label="Image 1"
-              inputRef={imageOneInputRef}
-              onChange={(event) =>
-                handleImageChange(event, "imageOne")
-              }
-            />
-
-            <ProductImage
-              image={formData.imageTwo}
-              label="Image 2"
-              inputRef={imageTwoInputRef}
-              onChange={(event) =>
-                handleImageChange(event, "imageTwo")
-              }
-            />
-          </div>
-        </div>
-
-        {/* ================= PRICING ================= */}
-        <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6">
-          <div className="mb-5">
-            <h2 className="text-sm font-semibold text-slate-900 sm:text-base">
-              Pricing & Discount
-            </h2>
-
-            <p className="mt-1 text-xs text-slate-400">
-              Set pricing and product offer details.
-            </p>
-          </div>
-
-          <div className="space-y-4">
-            <FormField
-              label="Price"
-              required
-              type="number"
-              value={formData.price}
-              error={errors.price}
-              onChange={(event) =>
-                handlePriceChange(event.target.value)
-              }
-              placeholder="0.00"
-            />
-
-            <FormField
-              label="Offer Price"
-              required
-              type="number"
-              value={formData.offerPrice}
-              error={errors.offerPrice}
-              onChange={(event) =>
-                handleOfferPriceChange(event.target.value)
-              }
-              placeholder="0.00"
-            />
-
-            {/* Discount */}
-            <div>
-              <div className="mb-2 flex items-center justify-between">
-                <label className="text-xs font-semibold text-slate-700">
-                  Discount
-                </label>
-
-                <span className="text-xs font-semibold text-slate-600">
-                  {formData.discount}%
-                </span>
-              </div>
-
-              <input
-                type="range"
-                min="0"
-                max="90"
-                value={formData.discount}
-                onChange={(event) =>
-                  handleDiscountChange(
-                    Number(event.target.value)
-                  )
-                }
-                className="h-1.5 w-full cursor-pointer appearance-none rounded-full bg-slate-200 accent-slate-700"
-              />
-
-              <div className="mt-1 flex justify-between text-[10px] text-slate-400">
-                <span>0%</span>
-                <span>90%</span>
-              </div>
+        {/* 1. Non-editable details */}
+        <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
+          {readOnlyInfo.map(([label, value]) => (
+            <div key={label}>
+              <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-400">
+                {label}
+              </p>
+              <p className="mt-0.5 text-sm text-slate-700">{value || "—"}</p>
             </div>
-
-            {/* Price Summary */}
-            <div className="rounded-lg bg-slate-50 p-3">
-              <div className="flex items-center justify-between text-xs">
-                <span className="text-slate-500">
-                  Original Price
-                </span>
-
-                <span className="font-medium text-slate-700">
-                  ₹{Number(formData.price || 0).toFixed(2)}
-                </span>
-              </div>
-
-              <div className="mt-2 flex items-center justify-between text-xs">
-                <span className="text-slate-500">
-                  Offer Price
-                </span>
-
-                <span className="font-semibold text-slate-900">
-                  ₹{Number(formData.offerPrice || 0).toFixed(2)}
-                </span>
-              </div>
-
-              <div className="mt-2 flex items-center justify-between border-t border-slate-200 pt-2 text-xs">
-                <span className="text-slate-500">
-                  You Save
-                </span>
-
-                <span className="font-semibold text-emerald-600">
-                  ₹
-                  {Math.max(
-                    0,
-                    Number(formData.price || 0) -
-                      Number(formData.offerPrice || 0)
-                  ).toFixed(2)}
-                </span>
-              </div>
-            </div>
-
-            {/* Visibility */}
-            <div className="flex items-center justify-between rounded-lg border border-slate-200 p-3">
-              <div>
-                <p className="text-xs font-semibold text-slate-700">
-                  Product Visibility
-                </p>
-
-                <p className="mt-0.5 text-[11px] text-slate-400">
-                  Make this product visible to customers.
-                </p>
-              </div>
-
-              <button
-                type="button"
-                onClick={() =>
-                  setFormData((currentData) => ({
-                    ...currentData,
-                    active: !currentData.active,
-                  }))
-                }
-                className={`relative h-6 w-11 shrink-0 rounded-full transition ${
-                  formData.active
-                    ? "bg-slate-800"
-                    : "bg-slate-300"
-                }`}
-                aria-label="Toggle product visibility"
-              >
-                <span
-                  className={`absolute top-0.5 h-5 w-5 rounded-full bg-white shadow-sm transition ${
-                    formData.active
-                      ? "left-[22px]"
-                      : "left-0.5"
-                  }`}
-                />
-              </button>
-            </div>
-
-            {/* Badge */}
-            <SelectField
-              label="Product Badge"
-              icon={<IconTag size={15} />}
-              value={formData.badge}
-              options={BADGE_OPTIONS}
-              onChange={(event) =>
-                handleFieldChange(
-                  "badge",
-                  event.target.value
-                )
-              }
-            />
-          </div>
+          ))}
         </div>
-      </section>
 
-      {/* Actions */}
-      <div className="mt-5 flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
+        {/* 2. Editable: feature + active */}
+        <div className="grid gap-4 border-t border-slate-100 pt-5 sm:grid-cols-2">
+          <Field label="Feature badge">
+            <select
+              name="featured"
+              value={form.featured}
+              onChange={handleChange}
+              disabled={locked || features.length === 0}
+              className={inputClass}
+            >
+              <option value="">
+                {features.length === 0 && form.featureLabel
+                  ? form.featureLabel
+                  : "No feature"}
+              </option>
+              {features.map((f) => (
+                <option key={f.id} value={f.id}>
+                  {f.name}
+                </option>
+              ))}
+            </select>
+          </Field>
+
+          <Field label="Product status">
+            <Switch
+              checked={form.active}
+              onChange={toggleProductActive}
+              disabled={locked}
+            />
+          </Field>
+        </div>
+
+        {/* 3. Description (last) */}
+        <Field label="Description">
+          <textarea
+            name="description"
+            value={form.description}
+            onChange={handleChange}
+            disabled={locked}
+            rows={4}
+            className={`${inputClass} h-auto py-2`}
+          />
+        </Field>
+      </div>
+
+      {/* Variants */}
+      <div className="space-y-4">
+        <h2 className="text-base font-semibold text-slate-900">
+          Variants ({form.variants.length})
+        </h2>
+
+        {form.variants.map((variant) => (
+          <div
+            key={variant.variantId}
+            className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm"
+          >
+            <div className="flex flex-col gap-4 lg:flex-row lg:items-start">
+              {/* Left: small image + read-only info */}
+              <div className="flex items-center gap-3 lg:w-64 lg:shrink-0">
+                <div className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-slate-200 bg-slate-100">
+                  {variant.image ? (
+                    <img
+                      src={variant.image}
+                      alt={`${variant.color} ${variant.size}`}
+                      className="h-full w-full object-cover"
+                    />
+                  ) : (
+                    <IconBox size={20} className="text-slate-400" />
+                  )}
+                </div>
+
+                <div className="min-w-0">
+                  <p className="flex items-center gap-1.5 text-sm font-semibold text-slate-800">
+                    <span
+                      className="h-3 w-3 rounded-full border border-slate-300"
+                      style={{ backgroundColor: variant.hexcode }}
+                    />
+                    {variant.color} · {variant.size}
+                  </p>
+                  <p className="mt-0.5 truncate font-mono text-xs text-slate-400">
+                    {variant.sku}
+                  </p>
+                </div>
+              </div>
+
+              {/* Right: editable fields */}
+              <div className="grid flex-1 gap-3 sm:grid-cols-2 xl:grid-cols-5">
+                <Field label="Price (₹)">
+                  <input
+                    type="text"
+                    min="0"
+                    name="price"
+                    value={variant.price}
+                    onChange={(e) => handleVariantChange(variant.variantId, e)}
+                    disabled={locked}
+                    className={inputClass}
+                  />
+                </Field>
+
+                <Field label="Discount (%)">
+                  <input
+                    type="text"
+                    min="0"
+                    max="95"
+                    name="discount"
+                    value={variant.discount}
+                    onChange={(e) => handleVariantChange(variant.variantId, e)}
+                    disabled={locked}
+                    className={inputClass}
+                  />
+                </Field>
+
+                <Field label="Discount price (₹)">
+                  <input
+                    type="text"
+                    min="0"
+                    name="discountPrice"
+                    value={variant.discountPrice}
+                    onChange={(e) => handleVariantChange(variant.variantId, e)}
+                    disabled={locked}
+                    className={inputClass}
+                  />
+                </Field>
+
+                <Field label="Stock">
+                  <input
+                    type="text"
+                    min="0"
+                    name="stockQuantity"
+                    value={variant.stockQuantity}
+                    onChange={(e) => handleVariantChange(variant.variantId, e)}
+                    disabled={locked}
+                    className={inputClass}
+                  />
+                </Field>
+
+                <Field label="Status">
+                  <Switch
+                    checked={variant.active}
+                    onChange={() => toggleVariantActive(variant.variantId)}
+                    disabled={locked}
+                  />
+                </Field>
+              </div>
+
+              {form.variants.length > 1 && (
+                <button
+                  type="button"
+                  onClick={() => confirmDeleteVariant(variant.variantId)}
+                  disabled={busy || isEditing}
+                  className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-slate-400 hover:bg-red-50 hover:text-red-600 disabled:opacity-40"
+                  aria-label="Delete variant"
+                >
+                  <IconTrash size={17} />
+                </button>
+              )}
+            </div>
+          </div>
+        ))}
+      </div>
+
+      {/* Actions: Edit | Clear changes | Submit changes */}
+      <div className="flex flex-wrap items-center justify-end gap-3">
         <button
           type="button"
-          onClick={handleReset}
-          className="inline-flex h-10 items-center justify-center gap-2 rounded-lg border border-slate-200 px-5 text-sm font-medium text-slate-600 transition hover:bg-slate-50"
+          onClick={startEdit}
+          disabled={isEditing || busy}
+          className="inline-flex h-11 items-center gap-2 rounded-xl border border-slate-200 bg-white px-5 text-sm font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-50"
         >
-          <IconRefresh size={16} />
-          Reset
+          <IconEdit size={16} />
+          Edit
+        </button>
+
+        <button
+          type="button"
+          onClick={clearChanges}
+          disabled={!isEditing || busy}
+          className="inline-flex h-11 items-center gap-2 rounded-xl border border-slate-200 bg-white px-5 text-sm font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-50"
+        >
+          <IconX size={16} />
+          Clear changes
         </button>
 
         <button
           type="submit"
-          className="inline-flex h-10 items-center justify-center gap-2 rounded-lg bg-slate-900 px-5 text-sm font-medium text-white transition hover:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-slate-300"
+          disabled={!isEditing || !hasChanges || busy}
+          className="inline-flex h-11 items-center gap-2 rounded-xl bg-slate-900 px-5 text-sm font-semibold text-white hover:bg-slate-800 disabled:opacity-50"
         >
           <IconCheck size={16} />
-          Update Product
+          {submitting ? "Saving..." : "Submit changes"}
         </button>
       </div>
     </form>
   );
 }
 
-/* ============================================================
-   PRODUCT IMAGE
-   ============================================================ */
+/* ---------- Small pieces ---------- */
 
-function ProductImage({
-  image,
-  label,
-  inputRef,
-  onChange,
-}) {
+function Field({ label, children }) {
   return (
-    <div className="group relative h-24 w-32 shrink-0 overflow-hidden rounded-lg border border-slate-200 bg-slate-50">
+    <div>
+      <label className="mb-1.5 block text-xs font-semibold text-slate-600">
+        {label}
+      </label>
+      {children}
+    </div>
+  );
+}
+
+function Switch({ checked, onChange, disabled }) {
+  return (
+    <div className="flex h-10 items-center gap-3">
       <button
         type="button"
-        onClick={() => inputRef.current?.click()}
-        className="relative h-full w-full"
-      >
-        {image ? (
-          <img
-            src={image}
-            alt={label}
-            className="h-full w-full object-contain p-1"
-          />
-        ) : (
-          <div className="flex h-full w-full flex-col items-center justify-center gap-1 text-slate-400">
-            <IconCamera size={20} stroke={1.5} />
-
-            <span className="text-[10px]">
-              {label}
-            </span>
-          </div>
-        )}
-
-        <div className="absolute inset-0 flex items-center justify-center bg-slate-900/50 opacity-0 transition-opacity group-hover:opacity-100">
-          <span className="rounded-md bg-white/95 px-2 py-1 text-[10px] font-semibold text-slate-700">
-            Replace
-          </span>
-        </div>
-      </button>
-
-      <input
-        ref={inputRef}
-        type="file"
-        accept="image/*"
-        onChange={onChange}
-        className="hidden"
-      />
-    </div>
-  );
-}
-
-/* ============================================================
-   FORM FIELD
-   ============================================================ */
-
-function FormField({
-  label,
-  required = false,
-  type = "text",
-  value,
-  error,
-  onChange,
-  placeholder,
-}) {
-  return (
-    <div>
-      <label className="mb-1.5 block text-xs font-semibold text-slate-700 sm:text-sm">
-        {label}
-
-        {required && (
-          <span className="ml-1 text-red-500">*</span>
-        )}
-      </label>
-
-      <input
-        type={type}
-        value={value}
-        onChange={onChange}
-        placeholder={placeholder}
-        className={`h-10 w-full rounded-lg border bg-white px-3 text-sm text-slate-800 outline-none transition placeholder:text-slate-400 focus:ring-2 ${
-          error
-            ? "border-red-300 focus:border-red-400 focus:ring-red-50"
-            : "border-slate-200 focus:border-slate-400 focus:ring-slate-100"
+        role="switch"
+        aria-checked={checked}
+        onClick={onChange}
+        disabled={disabled}
+        className={`relative h-6 w-11 rounded-full transition disabled:opacity-60 ${
+          checked ? "bg-emerald-500" : "bg-red-400"
         }`}
-      />
-
-      {error && (
-        <p className="mt-1 text-[11px] text-red-500">
-          {error}
-        </p>
-      )}
-    </div>
-  );
-}
-
-/* ============================================================
-   SELECT FIELD
-   ============================================================ */
-
-function SelectField({
-  label,
-  required = false,
-  value,
-  options,
-  error,
-  disabled = false,
-  icon,
-  onChange,
-}) {
-  return (
-    <div>
-      <label className="mb-1.5 flex items-center gap-1.5 text-xs font-semibold text-slate-700 sm:text-sm">
-        {icon}
-
-        {label}
-
-        {required && (
-          <span className="text-red-500">*</span>
-        )}
-      </label>
-
-      <div className="relative">
-        <select
-          value={value}
-          onChange={onChange}
-          disabled={disabled}
-          className={`h-10 w-full appearance-none rounded-lg border bg-white px-3 pr-9 text-sm text-slate-800 outline-none transition focus:ring-2 disabled:cursor-not-allowed disabled:bg-slate-50 disabled:text-slate-400 ${
-            error
-              ? "border-red-300 focus:border-red-400 focus:ring-red-50"
-              : "border-slate-200 focus:border-slate-400 focus:ring-slate-100"
+      >
+        <span
+          className={`absolute top-0.5 h-5 w-5 rounded-full bg-white shadow transition-all ${
+            checked ? "left-[22px]" : "left-0.5"
           }`}
-        >
-          {options.map((option) => (
-            <option
-              key={option.value}
-              value={option.value}
-            >
-              {option.label}
-            </option>
-          ))}
-        </select>
-
-        <IconChevronDown
-          size={16}
-          stroke={1.8}
-          className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-slate-400"
         />
-      </div>
-
-      {error && (
-        <p className="mt-1 text-[11px] text-red-500">
-          {error}
-        </p>
-      )}
+      </button>
+      <span className="text-sm font-medium text-slate-700">
+        {checked ? "Active" : "Inactive"}
+      </span>
     </div>
   );
 }

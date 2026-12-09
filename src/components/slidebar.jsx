@@ -1,16 +1,18 @@
 import {
   IconShieldCheck,
-  IconAd,
-  IconBox,
   IconLayoutDashboard,
+  IconTruckDelivery,
   IconPackage,
   IconPlus,
-  IconUserCircle,
+  IconEdit,
+  IconPhotoVideo,
   IconLogout2,
   IconCategoryPlus,
-  IconTexture,
   IconPalette,
+  IconShirt,
   IconPlugX,
+  IconBuildingStore,
+  IconUserCircle,
 } from "@tabler/icons-react";
 import { NavLink, useLocation, useNavigate } from "react-router-dom";
 import { useContext } from "react";
@@ -20,7 +22,7 @@ import { logout } from "../modules/auth/api/authApi";
 
 export default function Sidebar() {
   const { sidebarOpen, toggleSidebar } = useContext(UIContext);
-  const { authenticated } = useContext(AuthContext);
+  const { isLoggedIn, setIsLoggedIn } = useContext(AuthContext);
   const location = useLocation();
   const navigate = useNavigate();
 
@@ -33,42 +35,52 @@ export default function Sidebar() {
     {
       label: "Orders",
       path: "orders",
-      icon: IconBox,
+      icon: IconTruckDelivery,
     },
     {
-      label: "Products",
+      label: "Products ✅",
       path: "products",
       icon: IconPackage,
     },
     {
-      label: "Add Product",
+      label: "Add Product ✅",
       path: "product/add",
       icon: IconPlus,
     },
+    // {
+    //   label: "Edit Product",
+    //   path: "product/add",
+    //   icon: IconEdit,
+    // },
     {
-      label: "Manage Ads",
-      path: "banners",
-      icon: IconAd,
+      label: "Manage Media ✅",
+      path: "manageMedia",
+      icon: IconPhotoVideo,
     },
     {
-      label: "Manage Color",
+      label: "Manage Color ✅",
       path: "addColor",
       icon: IconPalette,
     },
     {
-      label: "Manage Category",
+      label: "Manage Category ✅",
       path: "addCategory",
       icon: IconCategoryPlus,
     },
     {
-      label: "Manage Material",
+      label: "Manage Material ✅",
       path: "addMaterial",
-      icon: IconTexture,
+      icon: IconShirt,
     },
     {
       label: "Manage Plugins",
       path: "plugins",
       icon: IconPlugX,
+    },
+    {
+      label: "Manage Store",
+      path: "store",
+      icon: IconBuildingStore,
     },
     {
       label: "Profile",
@@ -91,8 +103,7 @@ export default function Sidebar() {
     try {
       const result = await logout();
       alert(result.data.message);
-      localStorage.setItem("isLoggedIn", "false");
-      authenticated();
+      setIsLoggedIn(false);
     } catch (error) {
       console.log("Login failed: ", error);
     }

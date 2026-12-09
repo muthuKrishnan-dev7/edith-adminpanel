@@ -16,6 +16,8 @@ import {
   IconTruck,
   IconX,
 } from "@tabler/icons-react";
+import RefreshButton from "../../components/RefreshButton";
+import PageHeader from "../../components/PageHeader";
 
 /* ============================================================
    MOCK DATA
@@ -195,30 +197,12 @@ export default function Orders() {
 
   return (
     <div className="w-full">
-      {/* ======================================================
-          PAGE HEADER
-          ====================================================== */}
-
-      <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <h1 className="text-xl font-bold tracking-tight text-slate-900 sm:text-2xl">
-            Orders Management
-          </h1>
-
-          <p className="mt-1 text-xs text-slate-900 sm:text-sm">
-            Track and manage all customer orders
-          </p>
-        </div>
-
-        <button
-          type="button"
-          onClick={handleRefresh}
-          className="inline-flex h-10 items-center justify-center gap-2 self-start rounded-lg border border-slate-200 bg-white px-4 text-sm font-medium text-slate-600 shadow-sm transition hover:border-slate-300 hover:bg-slate-50 sm:self-auto"
-        >
-          <IconRefresh size={16} stroke={1.8} />
-          Refresh
-        </button>
-      </div>
+      {/*  PAGE HEADER */}
+      <PageHeader
+        head={"Orders Management"}
+        subhead={"Track and manage all customer orders"}
+        icon={<IconTruck size={24} stroke={2} />}
+      />
 
       {/* ======================================================
           ORDER STATISTICS

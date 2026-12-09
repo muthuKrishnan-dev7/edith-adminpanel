@@ -6,7 +6,7 @@ import { AuthContext } from "../../../context/AuthContext";
 export default function useLoginForm() {
   const navigate = useNavigate();
 
-  const { isAuthenticated, authenticated } = useContext(AuthContext);
+  const { isLoggedIn, setIsLoggedIn, checking } = useContext(AuthContext);
 
   const [formData, setFormData] = useState({
     username: "",
@@ -61,8 +61,8 @@ export default function useLoginForm() {
       setIsLoading(true);
       const result = await login(formData);
       alert(result.data.message);
-      localStorage.setItem("isLoggedIn", "true");
-      authenticated();
+      setIsLoggedIn(true);
+      navigate("/admin/dashboard", { replace: true });
     } catch (error) {
       console.error("Login failed: ", error);
       setErrors({
@@ -93,7 +93,6 @@ export default function useLoginForm() {
     errors,
     showPassword,
     isLoading,
-    isAuthenticated,
 
     // handlers
     handleChange,

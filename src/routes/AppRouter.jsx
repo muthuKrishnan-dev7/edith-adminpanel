@@ -10,9 +10,11 @@ import Dashboard from "../modules/dashboard/Dashboard";
 import Orders from "../modules/orders/Orders";
 import AddProductForm from "../modules/products/components/AddProductForm";
 import Products from "../modules/products/components/Products";
-import Banner from "../modules/banners/Banner";
+import EditProductForm from "../modules/products/components/EditProductForm";
+import ManageMedia from "../modules/Media/components/ManageMedia";
+import Notification from "../modules/notification/components/Notification";
 import Profile from "../modules/profile/Profile";
-import Notification from "../modules/notification/Notification";
+import Store from "../modules/store/Store";
 import NotFound from "../pages/errors/NotFound";
 import ProtectedRoute from "./ProtectedRoute";
 // ======================================== Contexts ========================================
@@ -24,8 +26,10 @@ import MaterialForm from "../modules/attributes/components/MaterialForm";
 import ColorForm from "../modules/attributes/components/ColorForm";
 import Plugins from "../modules/plugins/Plugins";
 
+import PageLoader from "../components/PageLoader";
+
 export default function AppRouter() {
-  const { isAuthenticated } = useContext(AuthContext);
+  const { isLoggedIn, checking } = useContext(AuthContext);
 
   return (
     <BrowserRouter>
@@ -34,10 +38,13 @@ export default function AppRouter() {
         <Route
           path="/"
           element={
-            <Navigate
-              to={isAuthenticated ? "/admin/dashboard" : "/admin/login"}
-              replace={true}
-            />
+            checking ? (
+              <PageLoader />
+            ) : isLoggedIn ? (
+              <Navigate to="/admin/dashboard" replace />
+            ) : (
+              <LoginForm />
+            )
           }
         />
 
@@ -57,15 +64,24 @@ export default function AppRouter() {
         >
           <Route index element={<Dashboard />} />
           <Route path="orders" element={<Orders />} />
-          <Route path="products" element={<Products />} />
+          <Route path="products">
+            <Route index element={<Products />} />
+            <Route
+              path="editproduct/:productId"
+              element={<EditProductForm />}
+            />
+          </Route>
+          {/* <Route path="products" element={<Products />} />
+          <Route path="editproduct" element={<EditProductForm />} /> */}
           <Route path="product/add" element={<AddProductForm />} />
-          <Route path="banners" element={<Banner />} />
-          <Route path="profile" element={<Profile />} />
+          <Route path="manageMedia" element={<ManageMedia />} />
           <Route path="notification" element={<Notification />} />
           <Route path="addCategory" element={<CategoriesForm />} />
           <Route path="addMaterial" element={<MaterialForm />} />
           <Route path="addColor" element={<ColorForm />} />
           <Route path="plugins" element={<Plugins />} />
+          <Route path="profile" element={<Profile />} />
+          <Route path="store" element={<Store />} />
         </Route>
 
         <Route path="*" element={<NotFound />} />

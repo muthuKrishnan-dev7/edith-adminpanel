@@ -1,5 +1,6 @@
-import { IconX, IconTrash } from "@tabler/icons-react";
+import { IconTrash, IconChess } from "@tabler/icons-react";
 import useCategoryForm from "../hooks/useCategoryForm";
+import PageHeader from "../../../components/PageHeader";
 
 export default function CategoriesForm() {
   const {
@@ -14,25 +15,14 @@ export default function CategoriesForm() {
   } = useCategoryForm();
 
   return (
-    <>
+    <div className="w-full">
       {/* Header */}
-      <div className="mb-6 px-3 text-slate-900 flex items-start justify-between gap-4">
-        <div>
-          <h1 className="text-lg font-semibold sm:text-xl">Add Category</h1>
 
-          <p className="mt-1 text-xs sm:text-sm">
-            Add a new category for your products
-          </p>
-        </div>
-
-        <button
-          type="button"
-          className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-slate-200 transition hover:bg-slate-100 hover:text-slate-700"
-          aria-label="Close add color"
-        >
-          <IconX size={18} stroke={1.8} />
-        </button>
-      </div>
+      <PageHeader
+        head={"Add Category"}
+        subhead={"Add a new category for your products"}
+        icon={<IconChess size={24} stroke={2} />}
+      />
 
       {/* Form */}
       <form
@@ -182,6 +172,6 @@ export default function CategoriesForm() {
           </table>
         </div>
       </div>
-    </>
+    </div>
   );
 }

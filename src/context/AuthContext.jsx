@@ -1,23 +1,22 @@
-import { createContext, useState } from "react";
+import { createContext, useState, useEffect } from "react";
+import { api } from "../api/axiosClient";
 
 export const AuthContext = createContext();
 
 export const AuthProvider = ({ children }) => {
-  const [isAuthenticated, setIsAuthenticated] = useState(
-    () => localStorage.getItem("isLoggedIn") === "true", // refresh la inga irundhu padikkum
-  );
+  const [isLoggedIn, setIsLoggedIn] = useState(false);
+  const [checking, setChecking] = useState(true); // refresh-la check mudiyura varaikkum true
 
-  const authenticated = () => {
-    setIsAuthenticated((prev) => !prev);
-  };
+  useEffect(() => {
+    api
+      .get("/api/auth/seller/login-me")
+      .then(() => setIsLoggedIn(true))
+      .catch(() => setIsLoggedIn(false))
+      .finally(() => setChecking(false));
+  }, []);
 
   return (
-    <AuthContext.Provider
-      value={{
-        isAuthenticated,
-        authenticated,
-      }}
-    >
+    <AuthContext.Provider value={{ isLoggedIn, setIsLoggedIn, checking }}>
       {children}
     </AuthContext.Provider>
   );

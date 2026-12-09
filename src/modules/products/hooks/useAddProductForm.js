@@ -1,13 +1,22 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { IconGift, IconSparkles, IconTag } from "@tabler/icons-react";
+import {
+  IconGift,
+  IconSparkles,
+  IconTag,
+  IconFlame,
+} from "@tabler/icons-react";
 import { getOptions } from "../api/GetOptionsApi";
-import { uploadImage } from "../api/uploadImageApi";
 import { addProduct } from "../api/addProductApi";
+import { getFeatureIcon, prettyLabel } from "./featureIcons";
 
-const MAX_FILE_SIZE = 10 * 1024 * 1024; // 10 MB
-const MAX_DISCOUNT = 90;
+// ============================================================
+// CONSTANTS
+// ============================================================
 
-// Feature icons: backend icon anuppaadhu, so inga map pannurom
+const MAX_FILE_SIZE = 2 * 1024 * 1024; // 2 MB
+const MAX_DISCOUNT = 95;
+
+// Backend does not send icons, so we map them here by feature name
 const FEATURE_ICONS = {
   NEW: IconSparkles,
   SALE: IconTag,
@@ -15,7 +24,7 @@ const FEATURE_ICONS = {
 };
 
 // ============================================================
-// HELPERS
+// EMPTY FORM SHAPES
 // ============================================================
 
 function newId() {
@@ -24,20 +33,21 @@ function newId() {
     : `${Date.now()}-${Math.random()}`;
 }
 
+// previewUrl = blob: url used only to show the image on screen
 function emptyImage(isPrimary, sortOrder) {
-  return { imgUrl: "", publicId: "", file: null, isPrimary, sortOrder };
+  return { previewUrl: "", file: null, isPrimary, sortOrder };
 }
 
-function emptyVariant() {
+function emptySizeRow() {
+  return { price: "", offerPrice: "", discount: "", stockQuantity: "" };
+}
+
+function emptyColorGroup() {
   return {
-    id: newId(), // stable key (UI mattum, payload-la pogaadhu)
-    attributeValue: "", // selected attribute value-oda ID
-    color: "",
-    stockQuantity: "",
-    price: "",
-    offerPrice: "",
-    discount: "",
+    id: newId(),
+    colorId: "",
     images: [emptyImage(true, 1), emptyImage(false, 2)],
+    sizes: {}, // { [attributeValueId]: sizeRow }
   };
 }
 
@@ -52,12 +62,22 @@ function createInitialForm() {
     attributeId: "",
     material: "",
     active: true,
-    variants: [emptyVariant()],
+    colorGroups: [emptyColorGroup()],
   };
 }
 
+// ============================================================
+// SMALL HELPERS
+// ============================================================
+
 function revokePreview(url) {
   if (url?.startsWith("blob:")) URL.revokeObjectURL(url);
+}
+
+function revokeAllPreviews(colorGroups) {
+  colorGroups.forEach((group) =>
+    group.images.forEach((img) => revokePreview(img.previewUrl)),
+  );
 }
 
 function toNumberOrNull(value) {
@@ -65,6 +85,19 @@ function toNumberOrNull(value) {
   const n = Number(value);
   return Number.isNaN(n) ? null : n;
 }
+
+// New size gets price / offer / discount of an already selected size (stock stays empty)
+function newSizeRowFrom(existingSizes) {
+  const firstKey = Object.keys(existingSizes)[0];
+  if (!firstKey) return emptySizeRow();
+
+  const { price, offerPrice, discount } = existingSizes[firstKey];
+  return { ...emptySizeRow(), price, offerPrice, discount };
+}
+
+// ============================================================
+// PRICE LOGIC
+// ============================================================
 
 function calcOffer(price, discount) {
   const p = Number(price);
@@ -79,26 +112,181 @@ function calcDiscount(price, offer) {
   return Math.min(MAX_DISCOUNT, Math.round(((p - o) / p) * 100));
 }
 
-// Upload aana results-ah variants mela apply pannum (pure function)
-function applyUploads(variants, uploaded) {
-  return variants.map((variant, vi) => ({
-    ...variant,
-    images: variant.images.map((img, ii) => {
-      const hit = uploaded.find(
-        (u) => u.vi === vi && u.ii === ii && u.file === img.file,
-      );
-      return hit
-        ? { ...img, imgUrl: hit.url, publicId: hit.publicId, file: null }
-        : img;
-    }),
-  }));
+// Keeps price / offer / discount in sync whenever one of them changes
+function computeSizeRow(current, name, value) {
+  const next = { ...current, [name]: value };
+  const isNegative = value !== "" && Number(value) < 0;
+
+  if (name === "price") {
+    if (isNegative) next.price = "0";
+    next.offerPrice = calcOffer(next.price, next.discount);
+  }
+
+  if (name === "discount") {
+    const d =
+      value === ""
+        ? ""
+        : Math.min(MAX_DISCOUNT, Math.max(0, Number(value) || 0));
+    next.discount = d;
+    next.offerPrice = calcOffer(next.price, d);
+  }
+
+  if (name === "offerPrice") {
+    if (isNegative) next.offerPrice = "0";
+    const p = Number(next.price);
+    if (p > 0 && Number(next.offerPrice) > p) next.offerPrice = String(p);
+    next.discount = calcDiscount(next.price, next.offerPrice);
+  }
+
+  if (name === "stockQuantity" && isNegative) {
+    next.stockQuantity = "0";
+  }
+
+  return next;
 }
 
-// Backend ku pogura final payload
-// attributeValue-ku id (attributeValueId) and text (attributeValue) rendume anuppurom,
-// so VariantRequest DTO edhu expect pannalum work aagum
-function buildPayload(formData, variants, attributeValues) {
+// ============================================================
+// BACKEND RESPONSE -> UI OPTIONS
+// (if backend field names change, edit only this function)
+// ============================================================
+
+function mapOptions(data) {
   return {
+    categories: (data.categories || []).map((c) => ({
+      id: c.categoryId,
+      name: c.categoryName,
+      subcategories: (c.subCatList || []).map((s) => ({
+        id: s.subcategoryId,
+        name: s.subcategoryName,
+      })),
+    })),
+
+    materials: (data.material || []).map((m) => ({
+      id: m.materialId,
+      name: m.materialName,
+    })),
+
+    genders: (data.gender || []).map((g) => ({
+      id: g.genderId,
+      name: g.gender,
+    })),
+
+    colors: (data.color || []).map((c) => ({
+      id: c.colorId,
+      name: c.name,
+      hex: c.hexCode,
+    })),
+
+    // Attribute type + its values (S, M, L, XL...)
+    attributes: (data.attributes || []).map((a) => ({
+      id: a.attributeTypeId,
+      name: a.attributeName,
+      values: [...(a.attributeValue || [])]
+        .sort((x, y) => x.sortOrder - y.sortOrder)
+        .map((v) => ({ id: v.attributeValueId, name: v.label })),
+    })),
+
+    features: (data.feature || []).map((f) => ({
+      value: f.id,
+      label: prettyLabel(f.label),
+      icon: getFeatureIcon(f.icon),
+    })),
+  };
+}
+
+// ============================================================
+// VALIDATION
+// Required : name, description, gender, category, attribute type,
+//            primary image + at least one size per color group
+// Optional : subcategory, material, featured, color, 2nd image
+// ============================================================
+
+function validateForm(formData, attributeValues) {
+  if (!formData.name.trim()) return "Product name venum";
+  if (!formData.description.trim()) return "Description venum";
+  if (!formData.gender) return "Gender select pannunga";
+  if (!formData.categoryId) return "Category select pannunga";
+  if (!formData.attributeId) return "Attribute type (Size) select pannunga";
+
+  const usedColors = new Set();
+
+  for (let i = 0; i < formData.colorGroups.length; i++) {
+    const group = formData.colorGroups[i];
+    const n = i + 1;
+
+    // Color is optional, but one color can't be added twice
+    if (group.colorId) {
+      const colorKey = String(group.colorId);
+      if (usedColors.has(colorKey))
+        return `Variant ${n}: indha color already add pannitteenga`;
+      usedColors.add(colorKey);
+    }
+
+    // Image 1 is the primary image
+    if (!group.images[0].file)
+      return `Variant ${n}: primary image (Image 1) venum`;
+
+    if (Object.keys(group.sizes).length === 0)
+      return `Variant ${n}: kuraindhadhu oru size select pannunga`;
+
+    for (const attrValue of attributeValues) {
+      const row = group.sizes[String(attrValue.id)];
+      if (!row) continue;
+
+      const label = `Variant ${n} / ${attrValue.name}`;
+
+      if (!(Number(row.price) > 0)) return `${label}: price venum`;
+      if (row.stockQuantity === "" || Number(row.stockQuantity) < 0)
+        return `${label}: stock quantity venum`;
+      if (row.offerPrice !== "" && Number(row.offerPrice) > Number(row.price))
+        return `${label}: offer price, price vida adhigam aagakoodadhu`;
+    }
+  }
+
+  return "";
+}
+
+// ============================================================
+// BUILD REQUEST (multipart/form-data)
+//   "product" part -> JSON (variants refer to images by fileIndex)
+//   "images"  part -> the real files, in the same order as fileIndex
+// One color = one set of images shared by all its sizes,
+// so every file is added only once.
+// ============================================================
+
+function buildFormData(formData, attributeValues) {
+  const files = [];
+  const variants = [];
+
+  formData.colorGroups.forEach((group) => {
+    const images = group.images
+      .filter((img) => img.file)
+      .map((img) => {
+        files.push(img.file);
+        return {
+          fileIndex: files.length - 1,
+          isPrimary: img.isPrimary,
+          sortOrder: img.sortOrder,
+        };
+      });
+
+    // Follow attributeValues order (S, M, L, XL...)
+    attributeValues.forEach((attrValue) => {
+      const row = group.sizes[String(attrValue.id)];
+      if (!row) return;
+
+      variants.push({
+        attributeValue: toNumberOrNull(attrValue.id),
+        color: toNumberOrNull(group.colorId), // null when no color picked
+        stockQuantity: toNumberOrNull(row.stockQuantity),
+        price: toNumberOrNull(row.price),
+        discountPrice: toNumberOrNull(row.offerPrice),
+        images,
+      });
+    });
+  });
+
+  const product = {
     name: formData.name.trim(),
     description: formData.description.trim(),
     featured: toNumberOrNull(formData.featured),
@@ -108,40 +296,33 @@ function buildPayload(formData, variants, attributeValues) {
     attributeId: toNumberOrNull(formData.attributeId),
     material: toNumberOrNull(formData.material),
     active: formData.active,
-    variants: variants.map((variant) => {
-      const selectedValue = attributeValues.find(
-        (v) => String(v.id) === String(variant.attributeValue),
-      );
-
-      return {
-        attributeValueId: toNumberOrNull(variant.attributeValue),
-        attributeValue: selectedValue?.name ?? "",
-        color: variant.color,
-        stockQuantity: toNumberOrNull(variant.stockQuantity),
-        price: toNumberOrNull(variant.price),
-        offerPrice: toNumberOrNull(variant.offerPrice),
-        discount: toNumberOrNull(variant.discount) ?? 0,
-        images: variant.images
-          .filter((img) => img.publicId)
-          .map(({ imgUrl, publicId, isPrimary, sortOrder }) => ({
-            imgUrl,
-            publicId,
-            isPrimary,
-            sortOrder,
-          })),
-      };
-    }),
+    variants,
   };
+
+  const body = new FormData();
+  body.append(
+    "product",
+    new Blob([JSON.stringify(product)], { type: "application/json" }),
+  );
+  files.forEach((file) => body.append("images", file));
+
+  return body;
 }
 
-export default function useAddProductForm() {
-  const [categories, setCategories] = useState([]);
-  const [attributes, setAttributes] = useState([]);
-  const [materials, setMaterials] = useState([]);
-  const [genders, setGenders] = useState([]);
-  const [colors, setColors] = useState([]);
-  const [features, setFeatures] = useState([]);
+// ============================================================
+// HOOK
+// ============================================================
 
+export default function useAddProductForm() {
+  // ---------- state ----------
+  const [options, setOptions] = useState({
+    categories: [],
+    attributes: [],
+    materials: [],
+    genders: [],
+    colors: [],
+    features: [],
+  });
   const [formData, setFormData] = useState(createInitialForm);
   const [loadingOptions, setLoadingOptions] = useState(true);
   const [optionsError, setOptionsError] = useState("");
@@ -149,69 +330,17 @@ export default function useAddProductForm() {
   const [submitError, setSubmitError] = useState("");
   const [submitSuccess, setSubmitSuccess] = useState("");
 
-  // latest formData-va unmount cleanup-la use panna
+  // Always holds the latest formData (used in cleanup and handlers)
   const formRef = useRef(formData);
   formRef.current = formData;
 
+  // ---------- effects ----------
   useEffect(() => {
     async function fetchOptions() {
       try {
         const result = await getOptions();
-        // getOptions response.data return pannina result.data undefined aagum,
-        // so rendu shape-um handle aagum
-        const data = result?.data ?? result;
-
-        setCategories(
-          (data.categories || []).map((c) => ({
-            id: c.categoryId,
-            name: c.categoryName,
-            subcategories: (c.subCatList || []).map((s) => ({
-              id: s.subcategoryId,
-              name: s.subcategoryName,
-            })),
-          })),
-        );
-        setMaterials(
-          (data.material || []).map((m) => ({
-            id: m.materialId,
-            name: m.materialName,
-          })),
-        );
-        setGenders(
-          (data.gender || []).map((g) => ({ id: g.genderId, name: g.gender })),
-        );
-        setColors(
-          (data.color || []).map((c) => ({
-            id: c.colorId,
-            name: c.name,
-            hex: c.hexCode,
-          })),
-        );
-        // Attribute type + adhoda nested values
-        // (backend field names verae-na inga mattum maathunga)
-        setAttributes(
-          (data.attributes || []).map((a) => ({
-            id: a.attributeTypeId,
-            name: a.attributeName,
-            values: [...(a.attributeValue || [])]
-              .sort((x, y) => x.sortOrder - y.sortOrder)
-              .map((v) => ({
-                id: v.attributeValueId,
-                name: v.label,
-              })),
-          })),
-        );
-        setFeatures(
-          (data.feature || []).map((f) => {
-            const label = f.featureName ?? f.name ?? f.label ?? String(f);
-            const value = f.featureId ?? f.id ?? f.value ?? label;
-            return {
-              value,
-              label,
-              icon: FEATURE_ICONS[String(label).toUpperCase()] || IconTag,
-            };
-          }),
-        );
+        const data = result?.data ?? result; // works for response or response.data
+        setOptions(mapOptions(data));
       } catch (error) {
         console.log("Error fetching options:", error);
         setOptionsError("Options load aagala, page refresh pannunga");
@@ -222,16 +351,15 @@ export default function useAddProductForm() {
     fetchOptions();
   }, []);
 
-  // Unmount aagumbodhu meedhi irukkura blob URLs free pannu
+  // Free blob preview urls when leaving the page
   useEffect(() => {
-    return () => {
-      formRef.current.variants.forEach((v) =>
-        v.images.forEach((img) => revokePreview(img.imgUrl)),
-      );
-    };
+    return () => revokeAllPreviews(formRef.current.colorGroups);
   }, []);
 
-  // Selected category-oda subcategories mattum
+  // ---------- derived data ----------
+  const { categories, attributes, materials, genders, colors, features } =
+    options;
+
   const subcategories = useMemo(() => {
     const selected = categories.find(
       (c) => String(c.id) === String(formData.categoryId),
@@ -239,7 +367,6 @@ export default function useAddProductForm() {
     return selected?.subcategories || [];
   }, [categories, formData.categoryId]);
 
-  // Selected attribute type-oda values mattum
   const attributeValues = useMemo(() => {
     const selected = attributes.find(
       (a) => String(a.id) === String(formData.attributeId),
@@ -247,22 +374,42 @@ export default function useAddProductForm() {
     return selected?.values || [];
   }, [attributes, formData.attributeId]);
 
+  const summary = useMemo(() => {
+    const groups = formData.colorGroups;
+    return {
+      colorsCount: groups.filter((g) => g.colorId).length,
+      variantsCount: groups.reduce(
+        (sum, g) => sum + Object.keys(g.sizes).length,
+        0,
+      ),
+    };
+  }, [formData.colorGroups]);
+
+  // ---------- state update helpers ----------
+  function updateGroup(groupIndex, updater) {
+    setFormData((prev) => ({
+      ...prev,
+      colorGroups: prev.colorGroups.map((g, i) =>
+        i === groupIndex ? updater(g) : g,
+      ),
+    }));
+  }
+
   // ============================================================
-  // BASIC FORM CHANGE
+  // BASIC FIELDS
   // ============================================================
 
   function handleChange(e) {
     const { name, value } = e.target;
+
     setFormData((prev) => ({
       ...prev,
       [name]: value,
-      // category maathina subcategory reset
+      // Category changed -> reset subcategory
       ...(name === "categoryId" ? { subcategoryId: "" } : {}),
-      // attribute type maathina ellaa variants-oda attribute value reset
+      // Attribute type changed -> reset selected sizes of every color
       ...(name === "attributeId"
-        ? {
-            variants: prev.variants.map((v) => ({ ...v, attributeValue: "" })),
-          }
+        ? { colorGroups: prev.colorGroups.map((g) => ({ ...g, sizes: {} })) }
         : {}),
     }));
   }
@@ -274,92 +421,109 @@ export default function useAddProductForm() {
   function selectFeatured(value) {
     setFormData((prev) => ({
       ...prev,
-      featured: prev.featured === value ? "" : value, // marubadiyum click = unselect
+      featured: prev.featured === value ? "" : value, // click again = unselect
     }));
   }
 
   // ============================================================
-  // VARIANTS
+  // COLOR GROUPS
   // ============================================================
 
-  function handleVariantChange(variantIndex, e) {
-    const { name, value } = e.target;
+  function addColorGroup() {
+    setFormData((prev) => ({
+      ...prev,
+      colorGroups: [...prev.colorGroups, emptyColorGroup()],
+    }));
+  }
 
-    setFormData((prev) => {
-      const current = prev.variants[variantIndex];
-      if (!current) return prev;
+  function removeColorGroup(groupIndex) {
+    const groups = formRef.current.colorGroups;
+    if (groups.length === 1) return; // keep at least 1 group
 
-      let next = { ...current, [name]: value };
+    groups[groupIndex].images.forEach((img) => revokePreview(img.previewUrl));
 
-      if (name === "price") {
-        if (value !== "" && Number(value) < 0) next.price = "0";
-        next.offerPrice = calcOffer(next.price, next.discount);
-      } else if (name === "discount") {
-        const d =
-          value === ""
-            ? ""
-            : Math.min(MAX_DISCOUNT, Math.max(0, Number(value) || 0));
-        next.discount = d;
-        next.offerPrice = calcOffer(next.price, d);
-      } else if (name === "offerPrice") {
-        if (value !== "" && Number(value) < 0) next.offerPrice = "0";
-        const p = Number(next.price);
-        if (p > 0 && Number(next.offerPrice) > p) next.offerPrice = String(p);
-        next.discount = calcDiscount(next.price, next.offerPrice);
-      } else if (name === "stockQuantity") {
-        if (value !== "" && Number(value) < 0) next.stockQuantity = "0";
+    setFormData((prev) => ({
+      ...prev,
+      colorGroups: prev.colorGroups.filter((_, i) => i !== groupIndex),
+    }));
+  }
+
+  function handleColorChange(groupIndex, colorId) {
+    updateGroup(groupIndex, (g) => ({ ...g, colorId }));
+  }
+
+  // ============================================================
+  // SIZES (attribute values) inside a color group
+  // ============================================================
+
+  function toggleSize(groupIndex, valueId) {
+    const key = String(valueId);
+
+    updateGroup(groupIndex, (g) => {
+      const sizes = { ...g.sizes };
+
+      if (sizes[key]) {
+        delete sizes[key];
+      } else {
+        sizes[key] = newSizeRowFrom(sizes);
       }
 
-      const updatedVariants = [...prev.variants];
-      updatedVariants[variantIndex] = next;
-      return { ...prev, variants: updatedVariants };
+      return { ...g, sizes };
     });
   }
 
-  function addVariant() {
-    setFormData((prev) => ({
-      ...prev,
-      variants: [...prev.variants, emptyVariant()],
-    }));
+  function selectAllSizes(groupIndex) {
+    updateGroup(groupIndex, (g) => {
+      const sizes = { ...g.sizes };
+      const template = newSizeRowFrom(sizes);
+
+      attributeValues.forEach((v) => {
+        const key = String(v.id);
+        if (!sizes[key]) sizes[key] = { ...template };
+      });
+
+      return { ...g, sizes };
+    });
   }
 
-  function removeVariant(variantIndex) {
-    if (formData.variants.length === 1) return; // minimum 1 variant
+  function clearSizes(groupIndex) {
+    updateGroup(groupIndex, (g) => ({ ...g, sizes: {} }));
+  }
 
-    // side effect updater-ku veliya (StrictMode safe)
-    formData.variants[variantIndex].images.forEach((img) =>
-      revokePreview(img.imgUrl),
-    );
+  function handleSizeChange(groupIndex, valueId, e) {
+    const { name, value } = e.target;
+    const key = String(valueId);
 
-    setFormData((prev) => ({
-      ...prev,
-      variants: prev.variants.filter((_, index) => index !== variantIndex),
-    }));
+    updateGroup(groupIndex, (g) => {
+      if (!g.sizes[key]) return g;
+      return {
+        ...g,
+        sizes: { ...g.sizes, [key]: computeSizeRow(g.sizes[key], name, value) },
+      };
+    });
+  }
+
+  // Copy one size's price / offer / discount / stock to every selected size
+  function applyToAllSizes(groupIndex, sourceValueId) {
+    updateGroup(groupIndex, (g) => {
+      const source = g.sizes[String(sourceValueId)];
+      if (!source) return g;
+
+      const sizes = {};
+      Object.keys(g.sizes).forEach((key) => {
+        sizes[key] = { ...source };
+      });
+      return { ...g, sizes };
+    });
   }
 
   // ============================================================
-  // IMAGE SELECT (local preview mattum)
+  // IMAGES (only a local preview here, the file is sent on submit)
   // ============================================================
 
-  function updateImage(variantIndex, imageIndex, changes) {
-    setFormData((prev) => ({
-      ...prev,
-      variants: prev.variants.map((variant, vi) =>
-        vi !== variantIndex
-          ? variant
-          : {
-              ...variant,
-              images: variant.images.map((img, ii) =>
-                ii !== imageIndex ? img : { ...img, ...changes },
-              ),
-            },
-      ),
-    }));
-  }
-
-  function handleImageUpload(e, variantIndex, imageIndex) {
+  function handleImageUpload(e, groupIndex, imageIndex) {
     const file = e.target.files[0];
-    e.target.value = ""; // same file marubadiyum select panna onChange fire aagum
+    e.target.value = ""; // lets the same file be picked again
 
     if (!file) return;
 
@@ -368,138 +532,35 @@ export default function useAddProductForm() {
       return;
     }
     if (file.size > MAX_FILE_SIZE) {
-      setSubmitError("Image size 10 MB ku keezha irukkanum");
+      setSubmitError("Image size 2 MB ku keezha irukkanum");
       return;
     }
 
     setSubmitError("");
     setSubmitSuccess("");
 
-    revokePreview(formData.variants[variantIndex].images[imageIndex].imgUrl);
+    const oldImage = formRef.current.colorGroups[groupIndex].images[imageIndex];
+    revokePreview(oldImage.previewUrl);
 
-    updateImage(variantIndex, imageIndex, {
-      imgUrl: URL.createObjectURL(file),
-      publicId: "", // pudhu file select panna pazhaya upload invalid
-      file,
-    });
-  }
-
-  // ============================================================
-  // SUBMIT: step 1 upload pending images, step 2 add product
-  // ============================================================
-
-  async function uploadPendingImages(variants) {
-    const jobs = [];
-    variants.forEach((variant, vi) =>
-      variant.images.forEach((img, ii) => {
-        if (img.file) jobs.push({ vi, ii, file: img.file, oldUrl: img.imgUrl });
-      }),
-    );
-
-    if (jobs.length === 0) return variants;
-
-    const results = await Promise.allSettled(
-      jobs.map((job) => uploadImage(job.file)),
-    );
-
-    const uploaded = [];
-    let failed = false;
-
-    results.forEach((result, idx) => {
-      if (result.status !== "fulfilled" || !result.value?.url) {
-        failed = true;
-        return;
-      }
-      const job = jobs[idx];
-      revokePreview(job.oldUrl);
-      uploaded.push({
-        vi: job.vi,
-        ii: job.ii,
-        file: job.file,
-        url: result.value.url,
-        publicId: result.value.publicId,
-      });
-    });
-
-    // Success aanavai mattum state-la merge (user edits overwrite aagaadhu)
-    setFormData((prev) => ({
-      ...prev,
-      variants: applyUploads(prev.variants, uploaded),
+    updateGroup(groupIndex, (group) => ({
+      ...group,
+      images: group.images.map((img, i) =>
+        i === imageIndex
+          ? { ...img, file, previewUrl: URL.createObjectURL(file) }
+          : img,
+      ),
     }));
-
-    if (failed) throw new Error("Image upload failed");
-
-    return applyUploads(variants, uploaded);
   }
 
-  function validate() {
-    if (!formData.name.trim()) return "Product name venum";
-    if (!formData.categoryId) return "Category select pannunga";
-    if (subcategories.length > 0 && !formData.subcategoryId)
-      return "Subcategory select pannunga";
-
-    for (let i = 0; i < formData.variants.length; i++) {
-      const v = formData.variants[i];
-      const n = i + 1;
-      if (
-        formData.attributeId &&
-        attributeValues.length > 0 &&
-        !v.attributeValue
-      )
-        return `Variant ${n}: attribute value select pannunga`;
-      if (!(Number(v.price) > 0)) return `Variant ${n}: price venum`;
-      if (v.stockQuantity === "" || Number(v.stockQuantity) < 0)
-        return `Variant ${n}: stock quantity venum`;
-      if (v.offerPrice !== "" && Number(v.offerPrice) > Number(v.price))
-        return `Variant ${n}: offer price, price vida adhigam aagakoodadhu`;
-      if (!v.images.some((img) => img.isPrimary && img.imgUrl))
-        return `Variant ${n}: primary image venum`;
-    }
-    return "";
-  }
-
-  function buildPayload(formData, variants, attributeValues, colors) {
-    return {
-      // parent: AddProductRequest-oda match
-      name: formData.name.trim(),
-      description: formData.description.trim(),
-      featured: toNumberOrNull(formData.featured),
-      gender: toNumberOrNull(formData.gender),
-      categoryId: toNumberOrNull(formData.categoryId),
-      subcategoryId: toNumberOrNull(formData.subcategoryId),
-      attributeId: toNumberOrNull(formData.attributeId),
-      material: toNumberOrNull(formData.material),
-      active: formData.active,
-
-      // variants: VariantRequest DTO paathu confirm pannanum
-      variants: variants.map((variant) => {
-        const color = colors.find((c) => c.name === variant.color);
-
-        return {
-          attributeValue: toNumberOrNull(variant.attributeValue), // id
-          color: color?.id ?? null, // id
-          stockQuantity: toNumberOrNull(variant.stockQuantity),
-          price: toNumberOrNull(variant.price),
-          offerPrice: toNumberOrNull(variant.offerPrice),
-          discount: toNumberOrNull(variant.discount) ?? 0,
-          images: variant.images
-            .filter((img) => img.publicId)
-            .map(({ imgUrl, publicId, isPrimary, sortOrder }) => ({
-              imgUrl,
-              publicId,
-              isPrimary,
-              sortOrder,
-            })),
-        };
-      }),
-    };
-  }
+  // ============================================================
+  // SUBMIT (one API call: product details + image files)
+  // ============================================================
 
   async function handleSubmit(e) {
     e?.preventDefault();
     if (submitting) return;
 
-    const validationError = validate();
+    const validationError = validateForm(formData, attributeValues);
     if (validationError) {
       setSubmitError(validationError);
       setSubmitSuccess("");
@@ -510,23 +571,17 @@ export default function useAddProductForm() {
     setSubmitError("");
     setSubmitSuccess("");
 
-    let step = "upload";
-
     try {
-      const variants = await uploadPendingImages(formData.variants);
+      await addProduct(buildFormData(formData, attributeValues));
 
-      step = "save";
-      const payload = buildPayload(formData, variants, attributeValues, colors);
-      console.log("Add product payload:", JSON.stringify(payload, null, 2));
-      await addProduct(payload);
+      revokeAllPreviews(formData.colorGroups);
       setFormData(createInitialForm());
       setSubmitSuccess("Product successfully add aachu");
     } catch (error) {
-      console.log(`Submit failed at ${step}:`, error);
+      console.log("Add product failed:", error);
       setSubmitError(
-        step === "upload"
-          ? "Image upload fail aachu, marubadiyum submit pannunga"
-          : "Product add fail aachu, marubadiyum submit pannunga",
+        error?.response?.data?.message ||
+          "Product add fail aachu, marubadiyum submit pannunga",
       );
     } finally {
       setSubmitting(false);
@@ -534,22 +589,11 @@ export default function useAddProductForm() {
   }
 
   // ============================================================
-  // FILE INPUT REFS (variant id vachu, remove panna mismatch aagaadhu)
+  // PUBLIC API
   // ============================================================
 
-  const fileInputRefs = useRef({});
-
-  function getFileInputRef(variantId, imageIndex) {
-    const key = `${variantId}-${imageIndex}`;
-
-    if (!fileInputRefs.current[key]) {
-      fileInputRefs.current[key] = { current: null };
-    }
-
-    return fileInputRefs.current[key];
-  }
-
   return {
+    // data
     formData,
     categories,
     subcategories,
@@ -559,19 +603,34 @@ export default function useAddProductForm() {
     genders,
     colors,
     features,
+    summary,
+
+    // status
     loadingOptions,
     optionsError,
     submitting,
     submitError,
     submitSuccess,
+
+    // basic fields
     handleChange,
-    handleVariantChange,
     toggleActive,
     selectFeatured,
-    addVariant,
-    removeVariant,
+
+    // color groups
+    addColorGroup,
+    removeColorGroup,
+    handleColorChange,
+
+    // sizes
+    toggleSize,
+    selectAllSizes,
+    clearSizes,
+    handleSizeChange,
+    applyToAllSizes,
+
+    // images + submit
     handleImageUpload,
     handleSubmit,
-    getFileInputRef,
   };
 }

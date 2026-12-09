@@ -70,6 +70,9 @@ export default function Navbar() {
           {/* Store Owner */}
           <button
             type="button"
+            onClick={() => {
+              navigate("profile");
+            }}
             aria-label="Open store owner menu"
             className="flex items-center gap-2 rounded-lg px-2 py-1.5 transition-colors duration-200 hover:bg-slate-100 focus:outline-none focus:ring-2 focus:ring-slate-300 sm:px-3"
           >

@@ -1,5 +1,6 @@
-import { IconX, IconTrash } from "@tabler/icons-react";
+import { IconPalette, IconTrash } from "@tabler/icons-react";
 import useColorForm from "../hooks/useColorForm";
+import PageHeader from "../../../components/PageHeader";
 
 export default function ColorForm() {
   const {
@@ -13,25 +14,14 @@ export default function ColorForm() {
   } = useColorForm();
 
   return (
-    <>
+    <div className="w-full">
       {/* Header */}
-      <div className="mb-6 px-3 text-slate-900 flex items-start justify-between gap-4">
-        <div>
-          <h1 className="text-lg font-semibold sm:text-xl">Add Color</h1>
+        <PageHeader
+          head={"Add Color"}
+          subhead={"Add a new color for your products"}
+          icon={<IconPalette size={24} stroke={2} />}
+        />
 
-          <p className="mt-1 text-xs sm:text-sm">
-            Add a new color for your products
-          </p>
-        </div>
-
-        <button
-          type="button"
-          className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-slate-200 transition hover:bg-slate-100 hover:text-slate-700"
-          aria-label="Close add color"
-        >
-          <IconX size={18} stroke={1.8} />
-        </button>
-      </div>
       {/* Form */}
       <form
         onSubmit={handleSubmit}
@@ -197,6 +187,6 @@ export default function ColorForm() {
           </table>
         </div>
       </div>
-    </>
+    </div>
   );
 }
