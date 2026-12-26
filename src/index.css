@@ -12,3 +12,17 @@ body {
 body::-webkit-scrollbar {
   display: none;
 }
+
+@media print {
+  #root {
+    display: none !important;
+  }
+
+  body {
+    background: #fff !important;
+  }
+
+  @page {
+    margin: 8mm;
+  }
+}

@@ -7,7 +7,7 @@ export const deleteVariant = (productId, variantId) => {
 };
 
 export const deleteProduct = (productId) => {
-  return api.delete("/api/product/deleteProduct", {
+  return api.delete("/api/v1/admin/product/deleteProduct", {
     params: { productId },
   });
 };

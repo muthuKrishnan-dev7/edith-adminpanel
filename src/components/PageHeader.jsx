@@ -1,6 +1,12 @@
 import RefreshButton from "./RefreshButton";
 
-export default function PageHeader({ head, subhead, icon }) {
+export default function PageHeader({
+  head,
+  subhead,
+  icon,
+  onRefresh,
+  loading,
+}) {
   return (
     <>
       <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between text-white bg-slate-900 p-4 rounded-2xl">
@@ -15,7 +21,7 @@ export default function PageHeader({ head, subhead, icon }) {
           <p className="mt-1 text-xs text-gray-200 sm:text-sm">{subhead}</p>
         </div>
 
-        <RefreshButton />
+        {onRefresh && <RefreshButton onClick={onRefresh} loading={loading} />}
       </div>
     </>
   );

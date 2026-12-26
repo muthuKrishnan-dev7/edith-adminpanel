@@ -9,7 +9,7 @@ export const AuthProvider = ({ children }) => {
 
   useEffect(() => {
     api
-      .get("/api/auth/seller/login-me")
+      .get("/api/v1/admin/auth/login-me")
       .then(() => setIsLoggedIn(true))
       .catch(() => setIsLoggedIn(false))
       .finally(() => setChecking(false));

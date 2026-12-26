@@ -7,6 +7,7 @@ export const api = axios.create({
   headers: {
     "Content-Type": "application/json",
     Accept: "application/json",
+    "X-App": "admin",
   },
   withCredentials: true,
 });
@@ -15,6 +16,7 @@ export const mediaApi = axios.create({
   baseURL: "http://localhost:8080",
   headers: {
     Accept: "application/json",
+    "X-App": "admin",
   },
   withCredentials: true,
 });

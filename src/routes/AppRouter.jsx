@@ -7,7 +7,8 @@ import CreateStoreForm from "../modules/auth/components/CreateStoreForm";
 import ForgotPassword from "../modules/auth/components/ForgotPassword";
 // ======================================== Modules ========================================
 import Dashboard from "../modules/dashboard/Dashboard";
-import Orders from "../modules/orders/Orders";
+import Orders from "../modules/orders/components/main/Orders";
+import DetailedOrder from "../modules/orders/components/main/DetailedOrder";
 import AddProductForm from "../modules/products/components/AddProductForm";
 import Products from "../modules/products/components/Products";
 import EditProductForm from "../modules/products/components/EditProductForm";
@@ -63,7 +64,10 @@ export default function AppRouter() {
           }
         >
           <Route index element={<Dashboard />} />
-          <Route path="orders" element={<Orders />} />
+          <Route path="orders">
+            <Route index element={<Orders />} />
+            <Route path=":orderId" element={<DetailedOrder />} />
+          </Route>
           <Route path="products">
             <Route index element={<Products />} />
             <Route
@@ -71,8 +75,6 @@ export default function AppRouter() {
               element={<EditProductForm />}
             />
           </Route>
-          {/* <Route path="products" element={<Products />} />
-          <Route path="editproduct" element={<EditProductForm />} /> */}
           <Route path="product/add" element={<AddProductForm />} />
           <Route path="manageMedia" element={<ManageMedia />} />
           <Route path="notification" element={<Notification />} />

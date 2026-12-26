@@ -38,55 +38,50 @@ export default function Sidebar() {
       icon: IconTruckDelivery,
     },
     {
-      label: "Products ✅",
+      label: "Products",
       path: "products",
       icon: IconPackage,
     },
     {
-      label: "Add Product ✅",
+      label: "Add Product",
       path: "product/add",
       icon: IconPlus,
     },
     // {
-    //   label: "Edit Product",
-    //   path: "product/add",
-    //   icon: IconEdit,
+    //   label: "Manage Media",
+    //   path: "manageMedia",
+    //   icon: IconPhotoVideo,
     // },
     {
-      label: "Manage Media ✅",
-      path: "manageMedia",
-      icon: IconPhotoVideo,
-    },
-    {
-      label: "Manage Color ✅",
+      label: "Manage Color",
       path: "addColor",
       icon: IconPalette,
     },
     {
-      label: "Manage Category ✅",
+      label: "Manage Category",
       path: "addCategory",
       icon: IconCategoryPlus,
     },
     {
-      label: "Manage Material ✅",
+      label: "Manage Material",
       path: "addMaterial",
       icon: IconShirt,
     },
-    {
-      label: "Manage Plugins",
-      path: "plugins",
-      icon: IconPlugX,
-    },
-    {
-      label: "Manage Store",
-      path: "store",
-      icon: IconBuildingStore,
-    },
-    {
-      label: "Profile",
-      path: "profile",
-      icon: IconUserCircle,
-    },
+    // {
+    //   label: "Manage Plugins ❌",
+    //   path: "plugins",
+    //   icon: IconPlugX,
+    // },
+    // {
+    //   label: "Manage Store ❌",
+    //   path: "store",
+    //   icon: IconBuildingStore,
+    // },
+    // {
+    //   label: "Profile ❌",
+    //   path: "profile",
+    //   icon: IconUserCircle,
+    // },
   ];
 
   // ===== Help for find the location path =====
